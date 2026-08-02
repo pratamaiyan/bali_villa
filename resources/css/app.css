@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Custom components (opsional) */
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition;
+  }
+  
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition;
+  }
+}
+
+/* Custom utilities (opsional) */
+@layer utilities {
+  .text-shadow {
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+  }
+}
