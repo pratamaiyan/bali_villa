@@ -327,7 +327,7 @@
 
         </div>
 
-        <!-- Pagination -->
+       <!-- Pagination -->
         <div class="mt-12 flex justify-center items-center space-x-2">
             <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition">← Sebelumnya</button>
             <button class="px-4 py-2 bg-amber-500 text-white rounded-lg">1</button>

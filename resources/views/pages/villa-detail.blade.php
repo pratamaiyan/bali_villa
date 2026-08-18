@@ -143,78 +143,178 @@
                 </div>
             </div>
 
-            <!-- Booking Sidebar -->
-            <div class="lg:col-span-1">
-                <div class="bg-white border border-gray-300 rounded-lg p-6 sticky top-20">
-                    <!-- Price Section -->
-                    <div class="mb-6 pb-6 border-b">
-                        <p class="text-gray-600 text-sm mb-2">Harga per malam</p>
-                        <div class="flex items-baseline space-x-2">
-                            <span class="text-4xl font-bold text-amber-500">Rp 500K</span>
-                            <span class="text-gray-600">/malam</span>
+                    <!-- Booking Sidebar -->
+          
+                    <div class="bg-white rounded-lg shadow-lg p-6 sticky top-24 h-fit">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Pesan Villa Ini</h3>
+    
+                    <!-- Success Message -->
+                    @if ($message = Session::get('success'))
+                        <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+                            {{ $message }}
+                        </div>
+                    @endif
+
+                    <!-- Error Message -->
+                    @if ($errors->any())
+                        <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                            <ul class="list-disc list-inside">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <!-- Booking Form -->
+                    <form method="POST" action="{{ route('booking.store') }}" class="space-y-4">
+                        @csrf
+
+                        <!-- Hidden Fields -->
+                        <input type="hidden" name="villa_name" value="Luxury Villa Ubud">
+                        <input type="hidden" name="villa_location" value="Ubud, Bali">
+                        <input type="hidden" name="price_per_night" value="500000">
+
+                    <!-- Check-in Date -->
+                   <div>
+                        <label class="block text-sm font-semibold mb-2">Check-in</label>
+                        <input 
+                            type="date" 
+                            name="check_in_date"
+                            value="{{ old('check_in_date') }}"
+                            onchange="calculatePrice()"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('check_in_date') border-red-500 @enderror"
+                            required
+                        >
+                        @error('check_in_date')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Check-out Date -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Check-out</label>
+                        <input 
+                            type="date" 
+                            name="check_out_date"
+                            value="{{ old('check_out_date') }}"
+                            onchange="calculatePrice()"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('check_out_date') border-red-500 @enderror"
+                            required
+                        >
+                        @error('check_out_date')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                   
+                    <!-- Number of Guests -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Jumlah Tamu</label>
+                        <select 
+                            name="number_of_guests"
+                            value="{{ old('number_of_guests') }}"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('number_of_guests') border-red-500 @enderror"
+                            required>
+                            <option value="">Pilih jumlah tamu</option>
+                            <option value="1">1 Tamu</option>
+                            <option value="2">2 Tamu</option>
+                            <option value="3">3 Tamu</option>
+                            <option value="4">4 Tamu</option>
+                            <option value="5">5 Tamu</option>
+                            <option value="6">6 Tamu</option>
+                            <option value="7">7 Tamu</option>
+                            <option value="8">8+ Tamu</option>
+                        </select>
+                        @error('number_of_guests')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Special Requests -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Permintaan Khusus (Opsional)</label>
+                        <textarea 
+                            name="special_requests"
+                            rows="3"
+                            value="{{ old('special_requests') }}"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('special_requests') border-red-500 @enderror"
+                            placeholder="Contoh: Butuh crib, highchair, dll"
+                        ></textarea>
+                        @error('special_requests')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                  <!-- Price Breakdown -->
+                    <div class="bg-gray-100 p-4 rounded-lg">
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Rp 500K × <span id="nights1">0</span> malam</span>
+                                <span class="font-semibold" id="subtotal1">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Biaya layanan</span>
+                                <span class="font-semibold">Rp 75K</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Pajak & biaya</span>
+                                <span class="font-semibold">Rp 75K</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="flex justify-between text-lg font-bold">
+                                <span>Total</span>
+                                <span class="text-amber-500" id="totalPrice1">Rp 0</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Booking Form -->
-                    <form class="space-y-4">
-                        <!-- Check-in Date -->
-                        <div>
-                            <label class="block text-sm font-semibold mb-2">Check-in</label>
-                            <input type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" required>
-                        </div>
+                <!-- JavaScript untuk Kalkulasi Harga (Form) -->
+                <script>
+                    const pricePerNight = 500000;
+                    const serviceFee = 75000;
+                    const taxFee = 75000;
 
-                        <!-- Check-out Date -->
-                        <div>
-                            <label class="block text-sm font-semibold mb-2">Check-out</label>
-                            <input type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" required>
-                        </div>
+                    function calculatePriceForm() {
+                        const checkInInput = document.querySelector('input[name="check_in_date"]');
+                        const checkOutInput = document.querySelector('input[name="check_out_date"]');
+                        const nightsSpan = document.getElementById('nights1');
+                        const subtotalSpan = document.getElementById('subtotal1');
+                        const totalPriceSpan = document.getElementById('totalPrice1');
 
-                        <!-- Guests -->
-                        <div>
-                            <label class="block text-sm font-semibold mb-2">Jumlah Tamu</label>
-                            <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" required>
-                                <option value="">Pilih jumlah tamu</option>
-                                <option value="1">1 Orang</option>
-                                <option value="2">2 Orang</option>
-                                <option value="3">3 Orang</option>
-                                <option value="4">4 Orang</option>
-                                <option value="5">5 Orang</option>
-                                <option value="6">6 Orang</option>
-                            </select>
-                        </div>
+                        if (!checkInInput.value || !checkOutInput.value) return;
 
-                        <!-- Price Breakdown -->
-                        <div class="bg-gray-50 rounded-lg p-4 space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <span>Rp 500K × 3 malam</span>
-                                <span>Rp 1.500K</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span>Biaya layanan</span>
-                                <span>Rp 75K</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span>Pajak & biaya</span>
-                                <span>Rp 75K</span>
-                            </div>
-                            <div class="border-t pt-2 flex justify-between font-bold">
-                                <span>Total</span>
-                                <span class="text-amber-500">Rp 1.650K</span>
-                            </div>
-                        </div>
+                        const checkIn = new Date(checkInInput.value);
+                        const checkOut = new Date(checkOutInput.value);
+                        const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
 
-                        <!-- Reserve Button -->
-                        <button type="submit" class="w-full bg-amber-500 text-white font-bold py-3 rounded-lg hover:bg-amber-600 transition">
-                            Pesan Sekarang
-                        </button>
+                        if (nights > 0) {
+                            const subtotal = nights * pricePerNight;
+                            const totalPrice = subtotal + serviceFee + taxFee;
+                            
+                            nightsSpan.textContent = nights;
+                            subtotalSpan.textContent = 'Rp ' + (subtotal / 1000).toLocaleString('id-ID') + 'K';
+                            totalPriceSpan.textContent = 'Rp ' + (totalPrice / 1000).toLocaleString('id-ID') + 'K';
+                        }
+                    }
 
-                        <!-- Additional Info -->
-                        <div class="text-xs text-gray-600 text-center space-y-1">
-                            <p>✓ Pembayaran aman dan terjamin</p>
-                            <p>✓ Gratis pembatalan hingga 7 hari</p>
-                            <p>✓ Customer support 24/7</p>
-                        </div>
-                    </form>
+                    document.addEventListener('DOMContentLoaded', calculatePriceForm);
+                    document.querySelector('input[name="check_in_date"]').addEventListener('change', calculatePriceForm);
+                    document.querySelector('input[name="check_out_date"]').addEventListener('change', calculatePriceForm);
+                </script>
+
+                <!-- Book Button -->
+                <button 
+                    type="submit" 
+                    class="w-full bg-amber-500 text-white font-bold py-3 rounded-lg hover:bg-amber-600 transition">
+                    Pesan Sekarang
+                </button>
+            </form>
+
+                <!-- Info -->
+                <p class="text-xs text-gray-500 text-center mt-4">
+                    Anda akan diarahkan ke halaman konfirmasi setelah submit form ini
+                </p>
+            </div>
 
                     <!-- Host Info -->
                     <div class="mt-6 pt-6 border-t">
