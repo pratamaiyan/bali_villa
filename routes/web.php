@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\VillaController;
+use App\Http\Controllers\ReviewController;
 
 // Public Routes
 Route::get('/', function () {
@@ -34,6 +35,9 @@ Route::get('/villas', [VillaController::class, 'index'])->name('villas.index');
     Route::get('/villa-detail/{id}', function ($id) {
         return view('pages.villa-detail', ['id' => $id]);
     })->name('villa.detail');
+    // Review Routes
+Route::get('/booking/{booking}/review', [ReviewController::class, 'create'])->name('review.create');
+Route::post('/booking/{booking}/review', [ReviewController::class, 'store'])->name('review.store');
 
     // Booking Routes
     Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store');

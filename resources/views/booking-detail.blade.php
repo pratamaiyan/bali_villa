@@ -123,7 +123,11 @@
 
                     <!-- Actions -->
                     <div class="space-y-3">
-                        @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
+                        @if($booking->status === 'completed')
+                            <a href="{{ route('review.create', $booking->id) }}" class="block text-center bg-amber-500 text-white font-bold py-2 rounded-lg hover:bg-amber-600 transition">
+                                Beri Review
+                            </a>
+                        @elseif($booking->status !== 'cancelled')
                             <form method="POST" action="{{ route('booking.cancel', $booking->id) }}" onsubmit="return confirm('Yakin ingin membatalkan pemesanan ini?')">
                                 @csrf
                                 <button type="submit" class="w-full bg-red-500 text-white font-bold py-2 rounded-lg hover:bg-red-600 transition">
@@ -135,6 +139,30 @@
                             Kembali
                         </a>
                     </div>
+
+
+                                        <!-- Reviews Section -->
+                    @php
+                        $review = App\Models\Review::where('booking_id', $booking->id)->first();
+                    @endphp
+
+                    @if($review)
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mt-8">
+                            <h3 class="text-2xl font-bold text-gray-900 mb-4">Review Anda</h3>
+                                                        <div class="flex items-center mb-3 space-x-1">
+                                <span class="text-2xl font-bold text-gray-900">{{ $review->rating }}</span>
+                                @for($i = 1; $i <= 5; $i++)
+                                    @if($i <= $review->rating)
+                                        <img src="{{ asset('image/star.png') }}" alt="Star" class="w-6 h-6">
+                                    @else
+                                        <img src="{{ asset('image/star.png') }}" alt="Star" class="w-6 h-6 opacity-30">
+                                    @endif
+                                @endfor
+                            </div>
+                            <p class="text-gray-700 mb-3">{{ $review->comment ?? 'Tidak ada komentar' }}</p>
+                            <p class="text-xs text-gray-500">Dikirim: {{ $review->created_at->format('d M Y H:i') }}</p>
+                        </div>
+                    @endif
 
                     <!-- Info -->
                     <p class="text-xs text-gray-500 text-center mt-4">

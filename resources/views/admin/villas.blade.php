@@ -44,7 +44,7 @@
                                 <div>
                                     <h3 class="text-xl font-bold text-gray-900">{{ $villa->name }}</h3>
                                     <div class="flex items-center text-sm text-gray-600 mt-1">
-                                        <img src="{{ asset('images/location.png') }}" alt="Location" class="w-4 h-4 mr-1">
+                                        <img src="{{ asset('image/location.png') }}" alt="Location" class="w-4 h-4 mr-1">
                                         {{ $villa->location }}
                                     </div>
                                 </div>
@@ -60,15 +60,15 @@
                             <!-- Amenities -->
                             <div class="grid grid-cols-3 gap-2 mb-4 text-sm text-gray-600 border-y py-3">
                                 <div class="text-center">
-                                    <img src="{{ asset('images/bedroom.png') }}" alt="Bedroom" class="w-5 h-5 mx-auto mb-1">
+                                    <img src="{{ asset('image/bedroom.png') }}" alt="Bedroom" class="w-5 h-5 mx-auto mb-1">
                                     <p class="text-xs">{{ $villa->bedrooms }} kamar</p>
                                 </div>
                                 <div class="text-center">
-                                    <img src="{{ asset('images/bath.png') }}" alt="Bath" class="w-5 h-5 mx-auto mb-1">
+                                    <img src="{{ asset('image/bath.png') }}" alt="Bath" class="w-5 h-5 mx-auto mb-1">
                                     <p class="text-xs">{{ $villa->bathrooms }} mandi</p>
                                 </div>
                                 <div class="text-center">
-                                    <img src="{{ asset('images/group.png') }}" alt="Group" class="w-5 h-5 mx-auto mb-1">
+                                    <img src="{{ asset('image/group.png') }}" alt="Group" class="w-5 h-5 mx-auto mb-1">
                                     <p class="text-xs">{{ $villa->capacity }} orang</p>
                                 </div>
                             </div>
@@ -98,7 +98,7 @@
         @else
             <!-- Empty State -->
             <div class="bg-white rounded-lg shadow-lg p-12 text-center">
-                <img src="{{ asset('images/find.png') }}" alt="No Villas" class="w-24 h-24 mx-auto mb-4">
+                <img src="{{ asset('image/find.png') }}" alt="No Villas" class="w-24 h-24 mx-auto mb-4">
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Tidak Ada Villa</h3>
                 <p class="text-gray-600 mb-6">Coba ubah filter pencarian Anda</p>
                 <a href="{{ route('villas.index') }}" class="inline-block bg-amber-500 text-white px-8 py-3 rounded-lg hover:bg-amber-600 transition font-bold">

@@ -53,4 +53,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Booking::class);
     }
+
+        /**
+     * Get reviews from user
+     */
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
 }

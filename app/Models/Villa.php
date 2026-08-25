@@ -49,4 +49,12 @@ class Villa extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+        /**
+     * Get reviews for this villa
+     */
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
 }
