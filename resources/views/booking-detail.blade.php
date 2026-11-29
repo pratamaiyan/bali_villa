@@ -4,176 +4,158 @@
 
 @section('content')
 
-<section class="min-h-screen bg-gray-50 py-12">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <!-- Back Button -->
-        <a href="{{ route('bookings') }}" class="inline-flex items-center text-amber-500 hover:text-amber-600 mb-6">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-            Kembali ke Booking Saya
-        </a>
+@php
+    $checkIn = \Carbon\Carbon::parse($booking->check_in_date);
+    $checkOut = \Carbon\Carbon::parse($booking->check_out_date);
+    $star = 'M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 00.95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 00-.36 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 00-1.18 0l-2.8 2.03c-.78.57-1.84-.2-1.54-1.12l1.07-3.29a1 1 0 00-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 00.95-.69l1.07-3.29z';
+@endphp
 
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-4xl font-bold text-gray-900 mb-2">Detail Pemesanan</h1>
-            <p class="text-gray-600">Booking ID: #{{ $booking->id }}</p>
+<section class="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+
+    <a href="{{ route('booking.lookup') }}" class="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-palm-900/60 transition hover:text-palm-900" data-reveal="fade">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Cek pesanan lain
+    </a>
+
+    <!-- Header -->
+    <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div data-reveal>
+            <p class="eyebrow">Pesanan {{ $booking->code }}</p>
+            <h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-palm-900 sm:text-5xl">{{ $booking->villa_name }}</h1>
+            <p class="mt-3 flex items-center gap-1.5 text-sm text-palm-900/65">
+                <svg class="h-4 w-4 text-palm-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z"/></svg>
+                {{ $booking->villa_location }}
+            </p>
         </div>
+        <x-status-badge :status="$booking->status" class="!px-4 !py-1.5 !text-sm" data-reveal="zoom" />
+    </div>
 
-        <!-- Status Badge -->
-        <div class="mb-6">
-            <span class="px-4 py-2 rounded-full text-sm font-semibold 
-                @if($booking->status === 'pending') bg-yellow-100 text-yellow-800
-                @elseif($booking->status === 'confirmed') bg-green-100 text-green-800
-                @elseif($booking->status === 'cancelled') bg-red-100 text-red-800
-                @else bg-gray-100 text-gray-800
-                @endif
-            ">
-                Status: {{ ucfirst($booking->status) }}
+    @if($booking->status === 'confirmed')
+        <!-- Pemberitahuan: pesanan disetujui admin. Centangnya tergambar lalu berdenyut (layouts/_motion). -->
+        <div class="mt-8 flex items-start gap-4 rounded-card border border-palm-200 bg-palm-50 p-6" role="status" data-reveal>
+            <span class="relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-palm-800 text-white">
+                <span class="absolute inset-0 rounded-full bg-palm-500 opacity-0" data-ping aria-hidden="true"></span>
+                <svg class="relative h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" data-check-draw><path stroke-linecap="round" stroke-linejoin="round" pathLength="1" d="M5 13l4 4L19 7"/></svg>
             </span>
+            <div class="min-w-0">
+                <h2 class="font-display text-xl font-semibold text-palm-900">Pesanan Anda sudah diproses</h2>
+                <p class="mt-1 text-sm leading-relaxed text-palm-900/70">Pesanan telah disetujui admin. Kami menantikan kedatangan Anda pada {{ $checkIn->copy()->locale('id')->translatedFormat('d F Y') }}.</p>
+            </div>
         </div>
+    @endif
 
-        <!-- Main Content -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Left Column - Booking Info -->
-            <div class="lg:col-span-2 space-y-6">
-                
-                <!-- Villa Information -->
-                <div class="bg-white rounded-lg shadow-lg p-6">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Informasi Villa</h2>
-                    <div class="space-y-3">
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Nama Villa:</span>
-                            <span class="font-semibold text-gray-900">{{ $booking->villa_name }}</span>
-                        </div>
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Lokasi:</span>
-                            <span class="font-semibold text-gray-900">{{ $booking->villa_location }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Harga per Malam:</span>
-                            <span class="font-semibold text-amber-500">Rp {{ number_format($booking->price_per_night, 0, ',', '.') }}</span>
-                        </div>
-                    </div>
+    <!-- Kode pesanan -->
+    <div class="relative isolate mt-8 flex flex-col gap-4 overflow-hidden rounded-card border border-clay-200 bg-clay-50 p-6 sm:flex-row sm:items-center sm:justify-between"
+         x-data="{ copied: false }" data-reveal data-shine>
+        <div class="min-w-0">
+            <p class="label !mb-1.5">Kode pesanan Anda</p>
+            <p class="select-all text-2xl font-bold tracking-widest text-palm-900">{{ $booking->code }}</p>
+            <p class="mt-2 break-words text-sm text-palm-900/70">
+                Simpan kode ini. Untuk membuka pesanan lagi, masukkan kode ini dan email
+                <span class="font-semibold text-palm-900">{{ $booking->email }}</span> di menu Cek Pesanan.
+            </p>
+        </div>
+        <button type="button" class="btn-ghost flex-shrink-0 !py-2.5"
+                x-show="navigator.clipboard" x-cloak
+                @click="navigator.clipboard.writeText('{{ $booking->code }}').then(() => { copied = true; window.bvAnimate && window.bvAnimate($el, 'pop'); setTimeout(() => copied = false, 2000) })">
+            <span x-text="copied ? 'Tersalin' : 'Salin kode'">Salin kode</span>
+        </button>
+    </div>
+
+    <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
+
+        <!-- Left -->
+        <div class="space-y-6 lg:col-span-2">
+
+            <!-- Dates -->
+            <div class="card rounded-card grid grid-cols-2 divide-x divide-sand-200" data-reveal>
+                <div class="p-6">
+                    <p class="label !mb-2">Check-in</p>
+                    <p class="font-display text-2xl font-semibold text-palm-900">{{ $checkIn->format('d M Y') }}</p>
+                    <p class="mt-1 text-sm text-palm-900/55">{{ $checkIn->translatedFormat('l') }}</p>
                 </div>
-
-                <!-- Check-in & Check-out -->
-                <div class="bg-white rounded-lg shadow-lg p-6">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Tanggal Pemesanan</h2>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <p class="text-gray-600 text-sm mb-2">Check-in</p>
-                            <p class="text-2xl font-bold text-gray-900">{{ $booking->check_in_date->format('d M Y') }}</p>
-                            <p class="text-gray-600 text-sm">{{ $booking->check_in_date->format('l') }}</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600 text-sm mb-2">Check-out</p>
-                            <p class="text-2xl font-bold text-gray-900">{{ $booking->check_out_date->format('d M Y') }}</p>
-                            <p class="text-gray-600 text-sm">{{ $booking->check_out_date->format('l') }}</p>
-                        </div>
-                    </div>
+                <div class="p-6">
+                    <p class="label !mb-2">Check-out</p>
+                    <p class="font-display text-2xl font-semibold text-palm-900">{{ $checkOut->format('d M Y') }}</p>
+                    <p class="mt-1 text-sm text-palm-900/55">{{ $checkOut->translatedFormat('l') }}</p>
                 </div>
-
-                <!-- Guest Information -->
-                <div class="bg-white rounded-lg shadow-lg p-6">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Informasi Tamu</h2>
-                    <div class="space-y-3">
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Jumlah Tamu:</span>
-                            <span class="font-semibold text-gray-900">{{ $booking->number_of_guests }} orang</span>
-                        </div>
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Jumlah Malam:</span>
-                            <span class="font-semibold text-gray-900">{{ $booking->number_of_nights }} malam</span>
-                        </div>
-                        @if($booking->special_requests)
-                            <div class="pt-3">
-                                <p class="text-gray-600 mb-2">Permintaan Khusus:</p>
-                                <p class="text-gray-900 bg-gray-50 p-3 rounded-lg">{{ $booking->special_requests }}</p>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
             </div>
 
-            <!-- Right Column - Price Summary -->
-            <div class="lg:col-span-1">
-                
-                <!-- Price Breakdown -->
-                <div class="bg-white rounded-lg shadow-lg p-6 sticky top-24">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Ringkasan Harga</h2>
-                    <div class="space-y-3 mb-4">
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">{{ $booking->number_of_nights }} malam × Rp {{ number_format($booking->price_per_night, 0, ',', '.') }}</span>
-                            <span class="font-semibold">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Pajak & Biaya</span>
-                            <span class="font-semibold">Rp 0</span>
-                        </div>
-                        <hr class="my-2">
-                        <div class="flex justify-between text-lg">
-                            <span class="font-bold text-gray-900">Total:</span>
-                            <span class="font-bold text-amber-500 text-xl">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</span>
-                        </div>
+            <!-- Details -->
+            <div class="card rounded-card p-6" data-reveal>
+                <h2 class="font-display text-xl font-semibold text-palm-900">Rincian menginap</h2>
+                <dl class="mt-5 divide-y divide-sand-100 text-sm">
+                    <div class="flex justify-between gap-4 py-3"><dt class="text-palm-900/60">Nama pemesan</dt><dd class="break-words text-right font-semibold text-palm-900">{{ $booking->guest_name }}</dd></div>
+                    <div class="flex justify-between py-3"><dt class="text-palm-900/60">Jumlah tamu</dt><dd class="font-semibold text-palm-900">{{ $booking->number_of_guests }} orang</dd></div>
+                    <div class="flex justify-between py-3"><dt class="text-palm-900/60">Durasi</dt><dd class="font-semibold text-palm-900">{{ abs($booking->number_of_nights) }} malam</dd></div>
+                    <div class="flex justify-between py-3"><dt class="text-palm-900/60">Harga per malam</dt><dd class="font-semibold text-palm-900">Rp {{ number_format($booking->price_per_night, 0, ',', '.') }}</dd></div>
+                </dl>
+                @if($booking->special_requests)
+                    <div class="mt-4 rounded-xl bg-sand-100 p-4">
+                        <p class="label !mb-1.5">Permintaan khusus</p>
+                        <p class="text-sm text-palm-900">{{ $booking->special_requests }}</p>
                     </div>
+                @endif
+            </div>
 
-                    <!-- Actions -->
-                    <div class="space-y-3">
+            <!-- Review -->
+            @if($review)
+                <div class="card rounded-card p-6" data-reveal>
+                    <div class="flex items-start justify-between">
+                        <h2 class="font-display text-xl font-semibold text-palm-900">Ulasan Anda</h2>
                         @if($booking->status === 'completed')
-                            <a href="{{ route('review.create', $booking->id) }}" class="block text-center bg-amber-500 text-white font-bold py-2 rounded-lg hover:bg-amber-600 transition">
-                                Beri Review
-                            </a>
-                        @elseif($booking->status !== 'cancelled')
-                            <form method="POST" action="{{ route('booking.cancel', $booking->id) }}" onsubmit="return confirm('Yakin ingin membatalkan pemesanan ini?')">
-                                @csrf
-                                <button type="submit" class="w-full bg-red-500 text-white font-bold py-2 rounded-lg hover:bg-red-600 transition">
-                                    Batalkan Pemesanan
-                                </button>
-                            </form>
+                            <a href="{{ route('review.edit', $booking) }}" class="text-sm font-semibold text-palm-800 hover:underline">Edit</a>
                         @endif
-                        <a href="{{ route('bookings') }}" class="block text-center bg-gray-200 text-gray-900 font-bold py-2 rounded-lg hover:bg-gray-300 transition">
-                            Kembali
-                        </a>
                     </div>
-
-
-                                        <!-- Reviews Section -->
-                    @php
-                        $review = App\Models\Review::where('booking_id', $booking->id)->first();
-                    @endphp
-
-                    @if($review)
-                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mt-8">
-                            <h3 class="text-2xl font-bold text-gray-900 mb-4">Review Anda</h3>
-                                                        <div class="flex items-center mb-3 space-x-1">
-                                <span class="text-2xl font-bold text-gray-900">{{ $review->rating }}</span>
-                                @for($i = 1; $i <= 5; $i++)
-                                    @if($i <= $review->rating)
-                                        <img src="{{ asset('image/star.png') }}" alt="Star" class="w-6 h-6">
-                                    @else
-                                        <img src="{{ asset('image/star.png') }}" alt="Star" class="w-6 h-6 opacity-30">
-                                    @endif
-                                @endfor
-                            </div>
-                            <p class="text-gray-700 mb-3">{{ $review->comment ?? 'Tidak ada komentar' }}</p>
-                            <p class="text-xs text-gray-500">Dikirim: {{ $review->created_at->format('d M Y H:i') }}</p>
-                        </div>
-                    @endif
-
-                    <!-- Info -->
-                    <p class="text-xs text-gray-500 text-center mt-4">
-                        Booking dibuat: {{ $booking->created_at->format('d M Y H:i') }}
-                    </p>
+                    <div class="mt-4 flex items-center gap-1">
+                        @for($i = 1; $i <= 5; $i++)
+                            <svg class="h-5 w-5 {{ $i <= $review->rating ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                        @endfor
+                        <span class="ml-2 text-sm font-bold text-palm-900">{{ $review->rating }}/5</span>
+                    </div>
+                    <p class="mt-3 text-sm leading-relaxed text-palm-900/80">{{ $review->comment ?? 'Tidak ada komentar' }}</p>
+                    <p class="mt-3 text-xs text-palm-900/50">Dikirim {{ $review->created_at->format('d M Y H:i') }}</p>
                 </div>
-
-            </div>
-
+            @elseif($booking->status === 'completed')
+                <div class="rounded-card border border-clay-200 bg-clay-50 p-6" data-reveal>
+                    <h2 class="font-display text-xl font-semibold text-palm-900">Bagaimana pengalaman Anda?</h2>
+                    <p class="mt-2 text-sm text-palm-900/70">Ulasan Anda tentang {{ $booking->villa_name }} membantu calon tamu lain memilih dengan yakin.</p>
+                    <a href="{{ route('review.create', $booking) }}" class="btn-clay mt-5">Beri ulasan</a>
+                </div>
+            @endif
         </div>
 
+        <!-- Right: Summary -->
+        <aside>
+            <div class="card rounded-card sticky top-24 p-6" data-reveal>
+                <h2 class="font-display text-xl font-semibold text-palm-900">Ringkasan harga</h2>
+                <div class="mt-5 space-y-3 text-sm">
+                    <div class="flex justify-between text-palm-900/70">
+                        <span>Rp {{ number_format($booking->price_per_night, 0, ',', '.') }} &times; {{ abs($booking->number_of_nights) }} malam</span>
+                        <span class="font-semibold text-palm-900">Rp {{ number_format(abs($booking->total_price), 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between border-t border-sand-200 pt-3 text-lg font-bold text-palm-900">
+                        <span>Total</span>
+                        <span>Rp {{ number_format(abs($booking->total_price), 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div class="mt-6 space-y-1.5 border-t border-sand-100 pt-5 text-xs text-palm-900/60">
+                    <p>Kode pesanan: <span class="font-semibold text-palm-900">{{ $booking->code }}</span></p>
+                    <p>Dibuat: <span class="font-semibold text-palm-900">{{ $booking->created_at->format('d M Y H:i') }}</span></p>
+                </div>
+
+                <div class="mt-6 space-y-3">
+                    @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
+                        <form method="POST" action="{{ route('booking.cancel', $booking) }}" onsubmit="return confirm('Yakin ingin membatalkan booking ini?')">
+                            @csrf
+                            <button type="submit" class="btn-danger w-full">Batalkan booking</button>
+                        </form>
+                    @endif
+                    <a href="{{ route('villas.index') }}" class="btn-ghost w-full">Lihat villa lain</a>
+                </div>
+            </div>
+        </aside>
     </div>
 </section>
 

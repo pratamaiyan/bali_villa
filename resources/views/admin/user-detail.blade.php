@@ -1,159 +1,112 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
-@section('title', 'User Detail - Admin')
+@section('title', 'Detail Pengguna - Admin Bali Villa')
 
 @section('content')
 
-<section class="min-h-screen bg-gray-100 py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <!-- Back Button -->
-        <a href="{{ route('admin.users') }}" class="inline-flex items-center text-amber-500 hover:text-amber-600 mb-6">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-            Kembali ke Users
-        </a>
+@php
+    $userBookings = $user->bookings()->orderBy('created_at', 'desc')->get();
+@endphp
 
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-4xl font-bold text-gray-900 mb-2">Detail User: {{ $user->name }}</h1>
-            <p class="text-gray-600">Lihat informasi dan booking history user ini</p>
-        </div>
+<a href="{{ route('admin.users') }}" class="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-palm-900/60 transition hover:text-palm-900">
+    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+    Kembali ke pengguna
+</a>
 
-        <!-- Main Content -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Left Column - User Info -->
-            <div class="lg:col-span-2 space-y-6">
-                
-                <!-- User Information -->
-                <div class="bg-white rounded-lg shadow-lg p-6">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Informasi Personal</h2>
-                    <div class="space-y-4">
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Nama:</span>
-                            <span class="font-semibold text-gray-900">{{ $user->name }}</span>
-                        </div>
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Email:</span>
-                            <span class="font-semibold text-gray-900">{{ $user->email }}</span>
-                        </div>
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Telepon:</span>
-                            <span class="font-semibold text-gray-900">{{ $user->phone }}</span>
-                        </div>
-                        <div class="flex justify-between pb-3 border-b">
-                            <span class="text-gray-600">Email Verified:</span>
-                            <span class="font-semibold">
-                                @if($user->email_verified_at)
-                                    <span class="text-green-600">✓ Verified</span>
-                                @else
-                                    <span class="text-red-600">✗ Not Verified</span>
-                                @endif
-                            </span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Terdaftar:</span>
-                            <span class="font-semibold text-gray-900">{{ $user->created_at->format('d M Y H:i') }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Booking History -->
-                <div class="bg-white rounded-lg shadow-lg p-6">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Riwayat Booking</h2>
-                    
-                    @if($user->bookings()->count() > 0)
-                        <div class="space-y-4">
-                            @foreach($user->bookings()->orderBy('created_at', 'desc')->get() as $booking)
-                                <div class="border rounded-lg p-4 hover:bg-gray-50 transition">
-                                    <div class="flex justify-between items-start mb-2">
-                                        <div>
-                                            <p class="font-bold text-gray-900">{{ $booking->villa_name }}</p>
-                                            <p class="text-sm text-gray-600">{{ $booking->villa_location }}</p>
-                                        </div>
-                                        <span class="px-3 py-1 rounded-full text-xs font-semibold 
-                                            @if($booking->status === 'pending') bg-yellow-100 text-yellow-800
-                                            @elseif($booking->status === 'confirmed') bg-green-100 text-green-800
-                                            @elseif($booking->status === 'cancelled') bg-red-100 text-red-800
-                                            @else bg-gray-100 text-gray-800
-                                            @endif
-                                        ">
-                                            {{ ucfirst($booking->status) }}
-                                        </span>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-4 text-sm mb-3">
-                                        <div>
-                                            <p class="text-gray-600">Check-in: <span class="font-semibold">{{ $booking->check_in_date->format('d M Y') }}</span></p>
-                                            <p class="text-gray-600">Check-out: <span class="font-semibold">{{ $booking->check_out_date->format('d M Y') }}</span></p>
-                                        </div>
-                                        <div class="text-right">
-                                            <p class="text-gray-600">{{ $booking->number_of_nights }} malam</p>
-                                            <p class="font-bold text-amber-500">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</p>
-                                        </div>
-                                    </div>
-                                    <a href="{{ route('admin.booking.show', $booking->id) }}" class="text-amber-500 hover:text-amber-600 text-sm font-semibold">
-                                        Lihat Detail →
-                                    </a>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <p class="text-gray-600 text-center py-8">User ini belum memiliki booking apapun</p>
-                    @endif
-                </div>
-
-            </div>
-
-            <!-- Right Column - Summary -->
-            <div class="lg:col-span-1">
-                
-                <!-- Stats Summary -->
-                <div class="bg-white rounded-lg shadow-lg p-6 space-y-6">
-                    
-                    <!-- Total Bookings -->
-                    <div class="text-center">
-                        <p class="text-gray-600 text-sm mb-2">Total Bookings</p>
-                        <p class="text-4xl font-bold text-gray-900">{{ $totalBookings }}</p>
-                    </div>
-
-                    <hr>
-
-                    <!-- Total Spent -->
-                    <div class="text-center">
-                        <p class="text-gray-600 text-sm mb-2">Total Pengeluaran</p>
-                        <p class="text-3xl font-bold text-amber-500">Rp {{ number_format($totalSpent / 1000000, 1) }}M</p>
-                    </div>
-
-                    <hr>
-
-                    <!-- Average Booking -->
-                    <div class="text-center">
-                        <p class="text-gray-600 text-sm mb-2">Rata-rata Booking</p>
-                        @if($totalBookings > 0)
-                            <p class="text-2xl font-bold text-gray-900">Rp {{ number_format($totalSpent / $totalBookings / 1000, 0, ',', '.') }}K</p>
-                        @else
-                            <p class="text-2xl font-bold text-gray-900">-</p>
-                        @endif
-                    </div>
-
-                    <hr>
-
-                    <!-- Member Since -->
-                    <div class="text-center">
-                        <p class="text-gray-600 text-sm mb-2">Member Sejak</p>
-                        <p class="font-semibold text-gray-900">{{ $user->created_at->format('d M Y') }}</p>
-                        <p class="text-xs text-gray-500 mt-1">({{ $user->created_at->diffInDays(now()) }} hari yang lalu)</p>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
+<!-- Header -->
+<div class="mt-5 flex items-center gap-5">
+    <span class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full {{ $user->role === 'admin' ? 'bg-clay-500' : 'bg-palm-800' }} font-display text-2xl font-semibold text-white">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+    <div class="min-w-0">
+        <p class="eyebrow">{{ $user->role === 'admin' ? 'Administrator' : 'Customer' }}</p>
+        <h1 class="mt-1 truncate font-display text-3xl font-semibold tracking-tight text-palm-900 sm:text-4xl">{{ $user->name }}</h1>
     </div>
-</section>
+</div>
+
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+    <!-- Left -->
+    <div class="space-y-6 lg:col-span-2">
+
+        <!-- Info -->
+        <div class="card p-6">
+            <h2 class="font-display text-xl font-semibold text-palm-900">Informasi personal</h2>
+            <dl class="mt-5 divide-y divide-sand-100 text-sm">
+                <div class="flex justify-between gap-4 py-3"><dt class="text-palm-900/60">Nama</dt><dd class="font-semibold text-palm-900">{{ $user->name }}</dd></div>
+                <div class="flex justify-between gap-4 py-3"><dt class="text-palm-900/60">Email</dt><dd class="break-all text-right font-semibold text-palm-900">{{ $user->email }}</dd></div>
+                <div class="flex justify-between gap-4 py-3"><dt class="text-palm-900/60">Telepon</dt><dd class="font-semibold text-palm-900">{{ $user->phone ?? '-' }}</dd></div>
+                <div class="flex justify-between gap-4 py-3">
+                    <dt class="text-palm-900/60">Verifikasi email</dt>
+                    <dd>
+                        @if($user->email_verified_at)
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-palm-50 px-3 py-1 text-xs font-semibold text-palm-700 ring-1 ring-inset ring-palm-200">Terverifikasi</span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1 text-xs font-semibold text-palm-900/70 ring-1 ring-inset ring-sand-200">Belum diverifikasi</span>
+                        @endif
+                    </dd>
+                </div>
+                <div class="flex justify-between gap-4 py-3"><dt class="text-palm-900/60">Terdaftar</dt><dd class="font-semibold text-palm-900">{{ $user->created_at->format('d M Y H:i') }}</dd></div>
+            </dl>
+        </div>
+
+        <!-- History -->
+        <div class="card overflow-hidden">
+            <div class="px-6 py-5">
+                <h2 class="font-display text-xl font-semibold text-palm-900">Riwayat booking</h2>
+            </div>
+
+            @if($userBookings->count() > 0)
+                <div class="divide-y divide-sand-100 border-t border-sand-100">
+                    @foreach($userBookings as $booking)
+                        <a href="{{ route('admin.booking.show', $booking->id) }}" class="flex flex-col gap-3 px-6 py-5 transition hover:bg-sand-50 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-palm-900">{{ $booking->villa_name }}</p>
+                                <p class="mt-0.5 text-xs text-palm-900/55">{{ $booking->villa_location }}</p>
+                                <p class="mt-2 text-sm text-palm-900/70">
+                                    {{ $booking->check_in_date->format('d M') }} &rarr; {{ $booking->check_out_date->format('d M Y') }}
+                                    &middot; {{ abs($booking->number_of_nights) }} malam
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
+                                <p class="font-bold text-palm-900">Rp {{ number_format(abs($booking->total_price), 0, ',', '.') }}</p>
+                                <x-status-badge :status="$booking->status" />
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <p class="border-t border-sand-100 px-6 py-12 text-center text-sm text-palm-900/60">Pengguna ini belum memiliki booking.</p>
+            @endif
+        </div>
+    </div>
+
+    <!-- Right -->
+    <aside>
+        <div class="card divide-y divide-sand-100">
+            <div class="p-6 text-center">
+                <p class="text-sm text-palm-900/60">Total booking</p>
+                <p class="mt-1 font-display text-4xl font-semibold text-palm-900">{{ $totalBookings }}</p>
+            </div>
+            <div class="p-6 text-center">
+                <p class="text-sm text-palm-900/60">Total pengeluaran</p>
+                <p class="mt-1 font-display text-3xl font-semibold text-palm-900">Rp {{ number_format(abs($totalSpent), 0, ',', '.') }}</p>
+            </div>
+            <div class="p-6 text-center">
+                <p class="text-sm text-palm-900/60">Rata-rata per booking</p>
+                <p class="mt-1 font-display text-2xl font-semibold text-palm-900">
+                    @if($totalBookings > 0)
+                        Rp {{ number_format(abs($totalSpent) / $totalBookings, 0, ',', '.') }}
+                    @else
+                        -
+                    @endif
+                </p>
+            </div>
+            <div class="p-6 text-center">
+                <p class="text-sm text-palm-900/60">Member sejak</p>
+                <p class="mt-1 font-semibold text-palm-900">{{ $user->created_at->format('d M Y') }}</p>
+                <p class="mt-0.5 text-xs text-palm-900/50">{{ $user->created_at->diffForHumans() }}</p>
+            </div>
+        </div>
+    </aside>
+</div>
 
 @endsection

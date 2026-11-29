@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Booking;
+use App\Models\ContactMessage;
+use App\Mail\BookingConfirmed;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use App\Models\Villa;
@@ -15,16 +18,16 @@ class AdminController extends Controller
      */
     public function dashboard()
     {
-        $totalUsers = User::count();
+        $totalGuests = Booking::distinct()->count('email');
         $totalBookings = Booking::count();
         $pendingBookings = Booking::where('status', 'pending')->count();
         $confirmedBookings = Booking::where('status', 'confirmed')->count();
-        $totalRevenue = Booking::where('status', '!=', 'cancelled')->sum('total_price');
+        $totalRevenue = abs(Booking::where('status', '!=', 'cancelled')->sum('total_price'));
 
         $recentBookings = Booking::with('user')->orderBy('created_at', 'desc')->limit(5)->get();
 
         return view('admin.dashboard', [
-            'totalUsers' => $totalUsers,
+            'totalGuests' => $totalGuests,
             'totalBookings' => $totalBookings,
             'pendingBookings' => $pendingBookings,
             'confirmedBookings' => $confirmedBookings,
@@ -61,6 +64,9 @@ class AdminController extends Controller
                 'status' => 'required|in:pending,confirmed,cancelled,completed',
             ]);
 
+            // Email hanya dikirim saat status berubah menjadi disetujui, bukan saat disimpan ulang
+            $justConfirmed = $validated['status'] === 'confirmed' && $booking->status !== 'confirmed';
+
             $booking->update(['status' => $validated['status']]);
 
             Log::info('Booking status updated', [
@@ -68,12 +74,42 @@ class AdminController extends Controller
                 'status' => $validated['status'],
             ]);
 
-            return back()->with('success', 'Status pemesanan berhasil diperbarui');
+            if ($justConfirmed) {
+                return $this->sendConfirmationEmail($booking);
+            }
+
+            return back()->with('success', '✓ Status pemesanan berhasil diperbarui!');
 
         } catch (\Exception $e) {
             Log::error('Update booking status error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', '❌ Terjadi kesalahan: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Beri tahu tamu bahwa pesanannya disetujui. Kegagalan email tidak membatalkan perubahan status.
+     */
+    private function sendConfirmationEmail(Booking $booking)
+    {
+        $saved = '✓ Status pemesanan berhasil diperbarui!';
+
+        if (! $booking->email) {
+            return back()->with('success', $saved . ' Booking ini tidak memiliki email.');
+        }
+
+        try {
+            Mail::to($booking->email)->send(new BookingConfirmed($booking));
+        } catch (\Throwable $e) {
+            Log::error('Booking confirmation email failed', ['booking_id' => $booking->id, 'error' => $e->getMessage()]);
+
+            return back()->with('error', 'Status diperbarui, tetapi email ke tamu gagal dikirim. Periksa pengaturan email.');
+        }
+
+        if (config('mail.default') === 'log') {
+            return back()->with('success', $saved . ' Email belum terkirim: pengaturan email masih mode log.');
+        }
+
+        return back()->with('success', $saved . ' Email pemberitahuan dikirim ke ' . $booking->email . '.');
     }
 
     /**
@@ -104,9 +140,6 @@ class AdminController extends Controller
     /**
      * Show all villas (for management)
      */
-   /**
-     * Show all villas (for management)
-     */
     public function villas()
     {
         $villas = Villa::orderBy('created_at', 'desc')->paginate(15);
@@ -126,30 +159,10 @@ class AdminController extends Controller
      */
     public function villaStore(Request $request)
     {
-        try {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'location' => 'required|string|max:255',
-                'description' => 'required|string',
-                'price_per_night' => 'required|numeric|min:0',
-                'bedrooms' => 'required|integer|min:1',
-                'bathrooms' => 'required|integer|min:1',
-                'capacity' => 'required|integer|min:1',
-                'amenities' => 'nullable|string',
-                'rules' => 'nullable|string',
-                'cancellation_policy' => 'nullable|string',
-                'image_url' => 'nullable|url',
-                'is_active' => 'nullable|boolean',
-            ], [
-                'name.required' => 'Nama villa harus diisi',
-                'location.required' => 'Lokasi villa harus diisi',
-                'description.required' => 'Deskripsi villa harus diisi',
-                'price_per_night.required' => 'Harga per malam harus diisi',
-                'bedrooms.required' => 'Jumlah kamar tidur harus diisi',
-                'bathrooms.required' => 'Jumlah kamar mandi harus diisi',
-                'capacity.required' => 'Kapasitas orang harus diisi',
-            ]);
+        // Di luar try, agar kesalahan isian tampil di kolomnya masing-masing
+        $validated = $this->validateVilla($request);
 
+        try {
             Villa::create([
                 'name' => $validated['name'],
                 'location' => $validated['location'],
@@ -167,11 +180,11 @@ class AdminController extends Controller
 
             Log::info('Villa created successfully', ['name' => $validated['name']]);
 
-            return redirect()->route('admin.villas')->with('success', 'Villa berhasil ditambahkan');
+            return redirect()->route('admin.villas')->with('success', '✓ Villa berhasil ditambahkan!');
 
         } catch (\Exception $e) {
             Log::error('Create villa error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+            return back()->with('error', '❌ Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
     }
 
@@ -188,22 +201,9 @@ class AdminController extends Controller
      */
     public function villaUpdate(Request $request, Villa $villa)
     {
-        try {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'location' => 'required|string|max:255',
-                'description' => 'required|string',
-                'price_per_night' => 'required|numeric|min:0',
-                'bedrooms' => 'required|integer|min:1',
-                'bathrooms' => 'required|integer|min:1',
-                'capacity' => 'required|integer|min:1',
-                'amenities' => 'nullable|string',
-                'rules' => 'nullable|string',
-                'cancellation_policy' => 'nullable|string',
-                'image_url' => 'nullable|url',
-                'is_active' => 'nullable|boolean',
-            ]);
+        $validated = $this->validateVilla($request);
 
+        try {
             $villa->update([
                 'name' => $validated['name'],
                 'location' => $validated['location'],
@@ -221,12 +221,59 @@ class AdminController extends Controller
 
             Log::info('Villa updated successfully', ['villa_id' => $villa->id]);
 
-            return redirect()->route('admin.villas')->with('success', 'Villa berhasil diperbarui');
+            return redirect()->route('admin.villas')->with('success', '✓ Villa berhasil diperbarui!');
 
         } catch (\Exception $e) {
             Log::error('Update villa error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+            return back()->with('error', '❌ Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
+    }
+
+    /**
+     * Aturan isian form villa, dipakai saat menambah maupun mengubah.
+     */
+    private function validateVilla(Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'location' => 'required|string|max:255',
+            'description' => 'required|string',
+            'price_per_night' => 'required|numeric|min:0',
+            'bedrooms' => 'required|integer|min:1',
+            'bathrooms' => 'required|integer|min:1',
+            'capacity' => 'required|integer|min:1',
+            'amenities' => 'nullable|string',
+            'rules' => 'nullable|string',
+            'cancellation_policy' => 'nullable|string',
+            'image_url' => 'nullable|url',
+            'is_active' => 'nullable|boolean',
+        ], [
+            'name.required' => 'Nama villa harus diisi',
+            'name.string' => 'Nama villa harus berupa teks',
+            'name.max' => 'Nama villa maksimal 255 karakter',
+            'location.required' => 'Lokasi villa harus diisi',
+            'location.string' => 'Lokasi villa harus berupa teks',
+            'location.max' => 'Lokasi villa maksimal 255 karakter',
+            'description.required' => 'Deskripsi villa harus diisi',
+            'description.string' => 'Deskripsi villa harus berupa teks',
+            'price_per_night.required' => 'Harga per malam harus diisi',
+            'price_per_night.numeric' => 'Harga per malam harus berupa angka',
+            'price_per_night.min' => 'Harga per malam tidak boleh negatif',
+            'bedrooms.required' => 'Jumlah kamar tidur harus diisi',
+            'bedrooms.integer' => 'Jumlah kamar tidur harus berupa angka bulat',
+            'bedrooms.min' => 'Jumlah kamar tidur minimal 1',
+            'bathrooms.required' => 'Jumlah kamar mandi harus diisi',
+            'bathrooms.integer' => 'Jumlah kamar mandi harus berupa angka bulat',
+            'bathrooms.min' => 'Jumlah kamar mandi minimal 1',
+            'capacity.required' => 'Kapasitas tamu harus diisi',
+            'capacity.integer' => 'Kapasitas tamu harus berupa angka bulat',
+            'capacity.min' => 'Kapasitas tamu minimal 1',
+            'amenities.string' => 'Fasilitas harus berupa teks',
+            'rules.string' => 'Peraturan villa harus berupa teks',
+            'cancellation_policy.string' => 'Kebijakan pembatalan tidak valid',
+            'image_url.url' => 'URL gambar tidak valid',
+            'is_active.boolean' => 'Status villa tidak valid',
+        ]);
     }
 
     /**
@@ -240,11 +287,11 @@ class AdminController extends Controller
 
             Log::info('Villa deleted successfully', ['name' => $villaName]);
 
-            return redirect()->route('admin.villas')->with('success', 'Villa berhasil dihapus');
+            return redirect()->route('admin.villas')->with('success', '✓ Villa berhasil dihapus!');
 
         } catch (\Exception $e) {
             Log::error('Delete villa error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', '❌ Terjadi kesalahan: ' . $e->getMessage());
         }
     }
 
@@ -255,7 +302,7 @@ class AdminController extends Controller
     {
         $totalRevenue = Booking::where('status', '!=', 'cancelled')->sum('total_price');
         $totalBookings = Booking::count();
-        $totalUsers = User::count();
+        $totalGuests = Booking::distinct()->count('email');
         $cancelledBookings = Booking::where('status', 'cancelled')->count();
 
         $bookingsByStatus = Booking::selectRaw('status, count(*) as count')
@@ -265,9 +312,115 @@ class AdminController extends Controller
         return view('admin.reports', [
             'totalRevenue' => $totalRevenue,
             'totalBookings' => $totalBookings,
-            'totalUsers' => $totalUsers,
+            'totalGuests' => $totalGuests,
             'cancelledBookings' => $cancelledBookings,
             'bookingsByStatus' => $bookingsByStatus,
         ]);
     }
+
+    /**
+     * Delete user
+     */
+    public function userDelete(User $user)
+    {
+        try {
+            $userName = $user->name;
+            $user->delete();
+
+            Log::info('User deleted successfully', ['name' => $userName]);
+
+            return redirect()->route('admin.users')->with('success', '✓ User berhasil dihapus!');
+
+        } catch (\Exception $e) {
+            Log::error('Delete user error', ['error' => $e->getMessage()]);
+            return back()->with('error', '❌ Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    public function villaDeactivate(Villa $villa)
+{
+    try {
+        $villa->update([
+            'is_active' => false
+        ]);
+
+        return redirect()->route('admin.villa.edit', $villa->id)
+            ->with('success', 'Villa berhasil dinonaktifkan');
+    } catch (\Exception $e) {
+        return redirect()->route('admin.villa.edit', $villa->id)
+            ->with('error', 'Gagal menonaktifkan villa: ' . $e->getMessage());
+    }
 }
+
+    /**
+     * Daftar pesan dari form kontak
+     */
+    public function messages(Request $request)
+    {
+        $filter = $request->input('filter') === 'unread' ? 'unread' : 'all';
+
+        $query = ContactMessage::with('reader')->latest();
+        if ($filter === 'unread') {
+            $query->where('is_read', false);
+        }
+
+        return view('admin.messages', [
+            'messages' => $query->paginate(15)->withQueryString(),
+            'filter' => $filter,
+            'totalMessages' => ContactMessage::count(),
+            'unreadMessages' => ContactMessage::where('is_read', false)->count(),
+        ]);
+    }
+
+    /**
+     * Detail pesan (otomatis ditandai sudah dibaca)
+     */
+    public function messageShow(ContactMessage $message)
+    {
+        $message->markAsRead(auth()->id());
+
+        return view('admin.message-detail', ['message' => $message->load(['user', 'reader'])]);
+    }
+
+    /**
+     * Tandai pesan sebagai belum dibaca
+     */
+    public function messageMarkUnread(ContactMessage $message)
+    {
+        $message->markAsUnread();
+
+        return redirect()->route('admin.messages')->with('success', 'Pesan ditandai belum dibaca.');
+    }
+
+    /**
+     * Tandai pesan sebagai sudah dibaca tanpa membukanya
+     */
+    public function messageMarkRead(ContactMessage $message)
+    {
+        $message->markAsRead(auth()->id());
+
+        return back()->with('success', 'Pesan ditandai sudah dibaca.');
+    }
+
+    /**
+     * Tandai semua pesan sebagai sudah dibaca
+     */
+    public function messageMarkAllRead()
+    {
+        $count = ContactMessage::where('is_read', false)
+            ->update(['is_read' => true, 'read_at' => now(), 'read_by' => auth()->id()]);
+
+        return redirect()->route('admin.messages')
+            ->with('success', $count > 0 ? "{$count} pesan ditandai sudah dibaca." : 'Tidak ada pesan baru.');
+    }
+
+    /**
+     * Hapus pesan
+     */
+    public function messageDelete(ContactMessage $message)
+    {
+        $message->delete();
+
+        return redirect()->route('admin.messages')->with('success', 'Pesan berhasil dihapus.');
+    }
+}   

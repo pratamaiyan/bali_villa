@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Bali villa booking site: Laravel 13 (PHP ^8.3), Blade views with Alpine.js and Tailwind. `.env.example` defaults to SQLite, but a local `.env` may use MySQL (Laragon), so check `DB_CONNECTION` before assuming. The README is the stock Laravel one.
+
+UI text, flash messages, validation messages and code comments are in Indonesian; keep new ones consistent. `APP_LOCALE` is `en`, so pass custom messages to `validate()` or users see English ones.
+
+## Commands
+
+- `php artisan serve` — enough to run the app; the pages need no asset build (see Frontend)
+- `composer test` — clears config, then `php artisan test`
+- Single test: `php artisan test --filter=TestName` (or pass a file path)
+- `vendor/bin/pint path/to/file.php` — code style (Laravel Pint). Many existing files fail it (14 in `vendor/bin/pint --test` as of November 2026), so always pass a path and expect unrelated formatting changes in older files.
+
+PHPUnit uses in-memory SQLite and array cache/session (`phpunit.xml`). A cached config overrides these, so tests could wipe the local database: use `composer test`, or run `php artisan config:clear` before `php artisan test`.
+
+Only `User` has a factory, and the seeder creates one test user and no villas. Tests build villas and bookings with `Model::create`.
+
+Known broken as of November 2026:
+
+- `composer dev` runs `php artisan pail`, which needs `pcntl` (unavailable on Windows). Because of `--kill-others`, one failing process stops all of them.
+- `npm run dev` / `npm run build` (and so the last step of `composer setup`): Vite 8 requires Node `^20.19.0 || >=22.12.0`, and with 22.11.0 its native binding is missing. Separately, `postcss.config.js` loads `tailwindcss` as a PostCSS plugin, which the installed Tailwind 4 rejects.
+
+## Architecture
+
+### Routing and controllers
+
+Guests have no accounts. In [routes/web.php](routes/web.php), villa browsing, booking, "Cek Pesanan" (`/cek-pesanan`) and the contact form are public. Admins enter through `/admin`; the login form is `/admin/login` (route name `login`, standalone with no links to the guest site, and logout returns there). It accepts admins only (`AuthController` rejects other roles) and there is no registration; create an admin with `php artisan admin:create {email}`. The `/admin` group (`admin.` name prefix) is guarded by `auth` plus `App\Http\Middleware\IsAdmin`, and all admin actions live in `AdminController`.
+
+A single booking lives under `/pesanan/{booking:code}` (detail, cancel, review), guarded by `App\Http\Middleware\EnsureBookingAccess`: the session must have created the booking or matched its email + code. Pass the model to `route()`, not the id. Both middleware are referenced by class, not alias. Put new per-booking routes inside that group.
+
+Give each throttled route its own prefix, the third argument (`throttle:10,1,booking`). Routes without one share a counter per visitor.
+
+The villa list (`VillaController::index`, `pages/villas`) only accepts the filter values defined in that controller and silently ignores anything else. It passes the cleaned values to the view as `$filters`, so the view should read those instead of `request()`. Location, search, price, rating and sort share one form (`#villa-filter`). Price, rating and sort are radio buttons in a panel that opens from an icon-only button (Alpine), and the button's badge counts how many of the three differ from their defaults. Filters apply only when the user presses Cari or the panel's "Tampilkan villa" button. A small script drops empty fields so the URL stays clean. The counts in the location dropdown apply search, price and rating, but not location. In the Blade loops, numeric option keys such as rating `'4'` become integers, so cast them with `(string)` before a strict `@selected()` comparison.
+
+`users` rows with role `customer` are legacy accounts. The admin "Pengguna" pages list only accounts, so guest bookings don't appear there. When an admin changes a booking to `confirmed`, `AdminController::bookingUpdateStatus` emails the guest (`App\Mail\BookingConfirmed`, view `emails/booking-confirmed`) and the guest booking page shows a banner. It is sent synchronously (no queue worker is needed) and a mail failure does not undo the status change. With `MAIL_MAILER=log` nothing is delivered. No other email is sent.
+
+Several admin views run their own queries (e.g. the layout's unread-message badge, the booking status summary), and so does the home page, whose closure route passes it no data. Check the view as well as the controller.
+
+### Frontend
+
+The `app`, `admin` and `auth` layouts all include [layouts/_head.blade.php](resources/views/layouts/_head.blade.php), which loads the Tailwind Play CDN and Alpine from a CDN. That file is where styling lives: the inline `tailwind.config` (`palm`/`clay`/`sand` colors, `font-display`, `shadow-soft`/`shadow-lift`) and shared classes (`btn-solid`, `btn-ghost`, `btn-danger`, `field`, `label`, `card`, ...). `resources/css/app.css`, `tailwind.config.js` and Vite only affect the unused stock `welcome.blade.php`.
+
+- Cards on guest pages have 3px corners through the `rounded-card` token (`borderRadius.card` in that config). Add it next to `card`, or use it instead of other radius classes on card-like boxes. `.card` itself stays `rounded-2xl` because admin pages use it. A photo inside a card with a border and `data-villa-photo` gets `rounded-t-[2px]`: it is captured on its own during a page transition, so it needs its own corners.
+
+- `<x-icon name="...">` renders `public/image/{name}.png`; `IconTest` fails if a static name has no file. `Villa::amenityIcon()` maps amenity text to these names. The icons are black 512px PNGs that fill the whole canvas. `filter.png` is Flaticon icon 8017777 ("Settings-sliders" by Rahul Kaklotar), with its padding trimmed to match. Flaticon's free license requires attribution, and the site does not credit it (or the other icons) yet.
+- `<x-confirm-action>` wraps destructive actions (`confirm-dialog` is an older, unused component). `<x-status-badge>` holds the Indonesian booking-status labels.
+- Flash `success` / `error` are shown as toasts via `layouts/_flash`.
+- Admin tables collapse into cards on mobile through `table-stack` plus `data-label` / `data-head` / `data-actions` on cells.
+- The admin sidebar is the `$nav` array in `layouts/admin.blade.php`.
+- `layouts.app` includes `layouts/_page-transition` (cross-page View Transitions). It depends on `data-villa-photo="{id}"` (unique per page), the URLs `/`, `/villas` and `/villa/{id}`, and the `#akhir-konten` element after the page content.
+- `layouts.app` also includes `layouts/_motion` (in-page animations, started by `bvMotionStart()` at the end of `<body>`), driven by data attributes listed at the top of that file (`data-reveal`, `data-intro`, `data-count`, `data-kenburns`, `data-parallax`, ...); scripts trigger short effects with `window.bvAnimate(el, name)`. Hidden states apply only while `<html>` has the `data-motion` attribute, which its script sets, and nothing animates under `prefers-reduced-motion`. Don't put `data-reveal` on an `<img>`, on an element with its own transform or opacity classes, or on a wrapper of a `position: fixed` element. Admin and auth pages don't load it.
+- The Tailwind Play CDN watches every `class` change in the page: each one rescans the whole document, and an unseen class name triggers a full CSS rebuild. So scripts and Alpine bindings that change often (animation state, hover, per-frame text) should toggle `data-*` attributes styled with `data-[...]:` variants, and update text through the text node rather than `textContent`.
+- The editor's Tailwind extension suggests v4 class names (`h-18`, `py-2.5!`, `shrink-0`); the pages run Tailwind v3 from the Play CDN, so ignore those suggestions.
+
+### Domain pitfalls
+
+- **Bookings are not linked to villas.** `BookingController::store` takes `villa_id` from the form and reads name, location and price from the database, but `Booking` stores only copies of those three. There is no `villa_id` column, so `Villa::bookings()` fails if called. Reviews find the villa by name (`ReviewController`), so renaming or deleting a villa breaks reviewing its old bookings.
+- A booking has at most one review, enforced in `ReviewController`. The unique index on `reviews (user_id, villa_id, booking_id)` doesn't protect guest reviews, because their `user_id` is null. `bookings.user_id` and `reviews.user_id` are null for guests; use `$booking->guest_name` (booking name, then account name, then "Tamu").
+- Booking nights and totals are positive; the `abs()` calls in views date from an old sign bug that the guest-booking migration corrected.
+- **Villa ratings are derived** by `ReviewObserver` (registered in `AppServiceProvider`); don't set `villas.rating` / `review_count` by hand. It skips the update when no reviews remain, leaving stale values.
+- Deleting a user cascades to their bookings and reviews in the database, so `ReviewObserver` doesn't run and villa ratings go stale.
+- `villas.amenities` is JSON-cast but the admin form saves a plain comma-separated string. Read it with `Villa::amenityList()`, which also accepts arrays, plain text and double-encoded values. `rules` is free text; views must accept array, JSON string or plain text.
+- `is_active = false` (the `deactivate` route) hides a villa from listings, blocks booking it and returns 404 on its page for non-admins; `delete` removes it and cascades to its reviews.
+- `admin/booking-create`, `user-create`, `review-create` and `review-edit` are unrouted leftovers that reference undefined routes (some also contain invalid `\->` syntax). Don't copy from them.

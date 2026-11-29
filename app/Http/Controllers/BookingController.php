@@ -2,126 +2,152 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureBookingAccess;
 use App\Models\Booking;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
+use App\Models\Villa;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
     /**
-     * Store a newly created booking in database.
+     * Simpan booking dari tamu (tanpa akun, cukup nama dan email).
      */
     public function store(Request $request)
     {
-        try {
-            // Validate input
-            $validated = $request->validate([
-                'villa_name' => 'required|string|max:255',
-                'villa_location' => 'required|string|max:255',
-                'price_per_night' => 'required|numeric|min:0',
-                'check_in_date' => 'required|date|after_or_equal:today',
-                'check_out_date' => 'required|date|after:check_in_date',
-                'number_of_guests' => 'required|integer|min:1',
-                'special_requests' => 'nullable|string|max:1000',
-            ], [
-                'villa_name.required' => 'Nama villa harus diisi',
-                'villa_location.required' => 'Lokasi villa harus diisi',
-                'price_per_night.required' => 'Harga per malam harus diisi',
-                'check_in_date.required' => 'Tanggal check-in harus diisi',
-                'check_in_date.after_or_equal' => 'Tanggal check-in tidak boleh di masa lalu',
-                'check_out_date.required' => 'Tanggal check-out harus diisi',
-                'check_out_date.after' => 'Tanggal check-out harus setelah check-in',
-                'number_of_guests.required' => 'Jumlah tamu harus diisi',
-            ]);
+        $validated = $request->validate([
+            'villa_id' => ['required', Rule::exists('villas', 'id')->where('is_active', true)],
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:150',
+            'check_in_date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'check_out_date' => 'required|date_format:Y-m-d|after:check_in_date',
+            'number_of_guests' => 'required|integer|min:1',
+            'special_requests' => 'nullable|string|max:1000',
+        ], [
+            'villa_id.required' => 'Villa harus dipilih',
+            'villa_id.exists' => 'Villa ini sedang tidak tersedia',
+            'name.required' => 'Nama lengkap harus diisi',
+            'name.max' => 'Nama maksimal 100 karakter',
+            'email.required' => 'Email harus diisi',
+            'email.email' => 'Format email tidak valid',
+            'email.max' => 'Email maksimal 150 karakter',
+            'check_in_date.required' => 'Tanggal check-in harus diisi',
+            'check_in_date.date_format' => 'Tanggal check-in tidak valid',
+            'check_in_date.after_or_equal' => 'Tanggal check-in tidak boleh di masa lalu',
+            'check_out_date.required' => 'Tanggal check-out harus diisi',
+            'check_out_date.date_format' => 'Tanggal check-out tidak valid',
+            'check_out_date.after' => 'Tanggal check-out harus setelah check-in',
+            'number_of_guests.required' => 'Jumlah tamu harus diisi',
+            'number_of_guests.min' => 'Jumlah tamu minimal 1',
+            'special_requests.max' => 'Permintaan khusus maksimal 1000 karakter',
+        ]);
 
-            // Calculate number of nights and total price
-            $checkInDate = \Carbon\Carbon::parse($validated['check_in_date']);
-            $checkOutDate = \Carbon\Carbon::parse($validated['check_out_date']);
-            $numberOfNights = $checkOutDate->diffInDays($checkInDate);
-            $totalPrice = $validated['price_per_night'] * $numberOfNights;
+        // Nama, lokasi, dan harga selalu diambil dari database, bukan dari form
+        $villa = Villa::findOrFail($validated['villa_id']);
 
-            // Create booking
-            $booking = Booking::create([
-                'user_id' => Auth::id(),
-                'villa_name' => $validated['villa_name'],
-                'villa_location' => $validated['villa_location'],
-                'price_per_night' => $validated['price_per_night'],
-                'check_in_date' => $validated['check_in_date'],
-                'check_out_date' => $validated['check_out_date'],
-                'number_of_guests' => $validated['number_of_guests'],
-                'number_of_nights' => $numberOfNights,
-                'total_price' => $totalPrice,
-                'special_requests' => $validated['special_requests'] ?? null,
-                'status' => 'pending',
-            ]);
+        $request->validate(
+            ['number_of_guests' => 'integer|max:'.$villa->capacity],
+            ['number_of_guests.max' => "Villa ini maksimal untuk {$villa->capacity} tamu"],
+        );
 
-            Log::info('Booking created successfully', [
-                'booking_id' => $booking->id,
-                'user_id' => Auth::id(),
-                'villa_name' => $booking->villa_name,
-            ]);
+        $numberOfNights = (int) Carbon::parse($validated['check_in_date'])
+            ->diffInDays(Carbon::parse($validated['check_out_date']));
 
-            return redirect()->route('bookings')->with('success', 'Pemesanan berhasil dibuat! Status: Pending');
+        $booking = Booking::create([
+            'name' => $validated['name'],
+            'email' => Str::lower($validated['email']),
+            'villa_name' => $villa->name,
+            'villa_location' => $villa->location,
+            'price_per_night' => $villa->price_per_night,
+            'check_in_date' => $validated['check_in_date'],
+            'check_out_date' => $validated['check_out_date'],
+            'number_of_guests' => $validated['number_of_guests'],
+            'number_of_nights' => $numberOfNights,
+            'total_price' => $villa->price_per_night * $numberOfNights,
+            'special_requests' => $validated['special_requests'] ?? null,
+            'status' => 'pending',
+        ]);
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::warning('Booking validation failed', ['errors' => $e->errors()]);
-            return back()->withErrors($e->errors())->withInput();
-        } catch (\Exception $e) {
-            Log::error('Booking error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
-        }
+        Log::info('Booking created successfully', [
+            'booking_id' => $booking->id,
+            'villa_name' => $booking->villa_name,
+        ]);
+
+        EnsureBookingAccess::grant($request, $booking);
+
+        return redirect()->route('booking.show', $booking)
+            ->with('success', 'Pemesanan berhasil dibuat! Simpan kode pesanan Anda.');
     }
 
     /**
-     * Display user's bookings.
+     * Form "Cek Pesanan".
      */
-    public function index()
+    public function lookupForm(Request $request)
     {
-        $bookings = Auth::user()->bookings()->orderBy('created_at', 'desc')->get();
-        return view('bookings', ['bookings' => $bookings]);
+        return view('booking-lookup', ['code' => $request->string('kode')->toString()]);
     }
 
     /**
-     * Cancel a booking.
+     * Buka pesanan dengan kombinasi email + kode.
      */
-    public function cancel(Booking $booking)
+    public function lookup(Request $request)
     {
-        try {
-            // Check if user owns this booking
-            if ($booking->user_id !== Auth::id()) {
-                return back()->with('error', 'Anda tidak memiliki izin untuk membatalkan pemesanan ini');
-            }
+        $validated = $request->validate([
+            'email' => 'required|email',
+            'code' => 'required|string|max:20',
+        ], [
+            'email.required' => 'Email harus diisi',
+            'email.email' => 'Format email tidak valid',
+            'code.required' => 'Kode pesanan harus diisi',
+            'code.max' => 'Kode pesanan terlalu panjang',
+        ]);
 
-            // Check if booking can be cancelled
-            if ($booking->status !== 'pending' && $booking->status !== 'confirmed') {
-                return back()->with('error', 'Pemesanan ini tidak dapat dibatalkan');
-            }
+        // Terima juga kode yang diketik huruf kecil, berspasi, atau tanpa awalan "BV-"
+        $code = Str::upper(preg_replace('/\s+/', '', $validated['code']));
+        $code = 'BV-'.preg_replace('/^BV-?(?=.{8}$)/', '', $code);
 
-            // Cancel booking
-            $booking->update(['status' => 'cancelled']);
+        $booking = Booking::where('code', $code)
+            ->where('email', Str::lower($validated['email']))
+            ->first();
 
-            Log::info('Booking cancelled', ['booking_id' => $booking->id]);
-
-            return back()->with('success', 'Pemesanan berhasil dibatalkan');
-
-        } catch (\Exception $e) {
-            Log::error('Cancel booking error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        if (! $booking) {
+            return back()
+                ->withErrors(['code' => 'Email atau kode pesanan tidak cocok.'])
+                ->withInput();
         }
+
+        EnsureBookingAccess::grant($request, $booking);
+
+        return redirect()->route('booking.show', $booking);
     }
 
     /**
-     * Show booking details.
+     * Detail pesanan.
      */
     public function show(Booking $booking)
     {
-        // Check if user owns this booking
-        if ($booking->user_id !== Auth::id()) {
-            return redirect()->route('bookings')->with('error', 'Akses ditolak');
+        return view('booking-detail', [
+            'booking' => $booking,
+            'review' => $booking->review,
+        ]);
+    }
+
+    /**
+     * Batalkan pesanan.
+     */
+    public function cancel(Booking $booking)
+    {
+        if (! in_array($booking->status, ['pending', 'confirmed'], true)) {
+            return back()->with('error', 'Pemesanan ini tidak dapat dibatalkan');
         }
 
-        return view('booking-detail', ['booking' => $booking]);
+        $booking->update(['status' => 'cancelled']);
+
+        Log::info('Booking cancelled', ['booking_id' => $booking->id]);
+
+        return back()->with('success', 'Pemesanan berhasil dibatalkan');
     }
 }

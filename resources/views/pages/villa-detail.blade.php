@@ -1,509 +1,522 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Villa - Bali Villa')
+@section('title', $villa->name . ' - Bali Villa')
 
 @section('content')
 
-<!-- Hero Section with Image Gallery -->
-<section class="bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            <!-- Main Image & Gallery -->
-            <div class="lg:col-span-2">
-                <!-- Main Image -->
-                <div class="mb-4 rounded-lg overflow-hidden">
-                    <img id="mainImage" src="https://images.unsplash.com/photo-1571635685743-db0db8e31d9a?q=80&w=1174&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Villa Main" class="w-full h-96 object-cover">
-                </div>
+@php
+    // Rules bisa berupa array, JSON string, atau teks biasa (fasilitas: Villa::amenityList()).
+    $toList = function ($value, string $splitPattern) {
+        if (is_array($value)) {
+            return array_values(array_filter(array_map('trim', $value)));
+        }
+        if (is_string($value) && trim($value) !== '') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return array_values(array_filter(array_map('trim', $decoded)));
+            }
+            return array_values(array_filter(array_map('trim', preg_split($splitPattern, $value))));
+        }
+        return [];
+    };
 
-                <!-- Thumbnail Gallery -->
-                <div class="grid grid-cols-4 gap-2">
-                    <img src="https://images.unsplash.com/photo-1766937754720-4d30de201fd1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Thumb 1" class="cursor-pointer rounded-lg hover:opacity-70 transition" onclick="changeImage(this.src)">
-                    <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=200&h=150&fit=crop" alt="Thumb 2" class="cursor-pointer rounded-lg hover:opacity-70 transition" onclick="changeImage(this.src)">
-                    <img src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=200&h=150&fit=crop" alt="Thumb 3" class="cursor-pointer rounded-lg hover:opacity-70 transition" onclick="changeImage(this.src)">
-                    <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200&h=150&fit=crop" alt="Thumb 4" class="cursor-pointer rounded-lg hover:opacity-70 transition" onclick="changeImage(this.src)">
-                </div>
+    $amenities = $villa->amenityList();
+    $rules = $toList($villa->rules, '/[\r\n]+/');
+    $policy = trim((string) $villa->cancellation_policy);
 
-                <!-- Villa Info Section -->
-                <div class="mt-12">
-                    <h1 class="text-4xl font-bold mb-4">Villa Tropical Paradise</h1>
-                    
-                    <div class="flex items-center space-x-6 mb-6">
-                        <div class="flex items-center space-x-2">
-                            <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-5 h-5">
-                            <span class="text-lg font-semibold">4.8/5.0</span>
-                            <span class="text-gray-600">(243 reviews)</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <img src="{{ asset('image/location.png') }}" alt="Location" class="w-5 h-5">
-                            <span class="text-gray-700">Ubud, Bali</span>
-                        </div>
-                    </div>
+    $star = 'M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 00.95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 00-.36 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 00-1.18 0l-2.8 2.03c-.78.57-1.84-.2-1.54-1.12l1.07-3.29a1 1 0 00-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 00.95-.69l1.07-3.29z';
 
-                    <!-- Amenities -->
-                    <div class="grid grid-cols-3 gap-4 mb-8 pb-8 border-b">
-                        <div class="flex items-center space-x-3">
-                            <img src="{{ asset('image/bedroom.png') }}" alt="Bedroom" class="w-6 h-6">
-                            <div>
-                                <p class="text-gray-600 text-sm">Kamar Tidur</p>
-                                <p class="font-bold">3 Kamar</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center space-x-3">
-                            <img src="{{ asset('image/bath.png') }}" alt="Bath" class="w-6 h-6">
-                            <div>
-                                <p class="text-gray-600 text-sm">Kamar Mandi</p>
-                                <p class="font-bold">2 Kamar Mandi</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center space-x-3">
-                            <img src="{{ asset('image/group.png') }}" alt="Group" class="w-6 h-6">
-                            <div>
-                                <p class="text-gray-600 text-sm">Kapasitas</p>
-                                <p class="font-bold">6 Orang</p>
-                            </div>
-                        </div>
-                    </div>
+    $rupiah = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
+    $reviewTotal = $reviews->count();
+    $hasRating = $reviewTotal > 0;
+    $distribution = collect(range(5, 1))->mapWithKeys(fn ($s) => [$s => $reviews->where('rating', $s)->count()]);
 
-                    <!-- Description -->
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold mb-4">Tentang Villa Ini</h2>
-                        <p class="text-gray-700 leading-relaxed mb-4">
-                            Villa Tropical Paradise adalah sebuah permata tersembunyi di jantung Ubud yang menawarkan pengalaman menginap yang tak terlupakan. Dengan arsitektur tradisional Bali yang dipadukan dengan kenyamanan modern, villa ini adalah pilihan sempurna untuk liburan impian Anda.
-                        </p>
-                        <p class="text-gray-700 leading-relaxed">
-                            Setiap sudut dirancang dengan cermat untuk memberikan suasana yang tenang dan mewah. Dari private pool yang menghadap ke taman hijau, hingga interior yang elegan, semua detail telah dipikirkan untuk kenyamanan maksimal Anda.
-                        </p>
-                    </div>
+    $sections = array_filter([
+        'tentang' => 'Tentang',
+        'fasilitas' => count($amenities) ? 'Fasilitas' : null,
+        'peraturan' => (count($rules) || $policy !== '') ? 'Peraturan' : null,
+        'ulasan' => 'Ulasan',
+    ]);
+@endphp
 
-                    <!-- Facilities -->
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold mb-4">Fasilitas</h2>
-                        <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/swimming-pool.png') }}" alt="Swimming Pool" class="w-6 h-6">
-                                <span>Private Pool</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/kitchen-table.png') }}" alt="Kitchen" class="w-6 h-6">
-                                <span>Dapur Lengkap</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/computer.png') }}" alt="TV" class="w-6 h-6">
-                                <span>Smart TV</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/wifi.png') }}" alt="WiFi" class="w-6 h-6">
-                                <span>WiFi Gratis</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/air-conditioner.png') }}" alt="AC" class="w-6 h-6">
-                                <span>AC & Heater</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/yoga.png') }}" alt="Yoga" class="w-6 h-6">
-                                <span>Yoga Room</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/bath.png') }}" alt="Bath" class="w-6 h-6">
-                                <span>Bathtub Mewah</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/restaurant.png') }}" alt="Restaurant" class="w-6 h-6">
-                                <span>Dining Area</span>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <img src="{{ asset('image/badge.png') }}" alt="Security" class="w-6 h-6">
-                                <span>24/7 Security</span>
-                            </div>
-                        </div>
-                    </div>
+<section class="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16">
 
-                    <!-- House Rules -->
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold mb-4">Peraturan Villa</h2>
-                        <ul class="space-y-2 text-gray-700">
-                            <li>✓ Check-in: 14:00 | Check-out: 11:00</li>
-                            <li>✓ Tidak ada pesta atau acara besar</li>
-                            <li>✓ Dilarang merokok di dalam ruangan</li>
-                            <li>✓ Hewan peliharaan tidak diperbolehkan</li>
-                            <li>✓ Ganti seprai setiap 3 hari</li>
-                            <li>✓ Cleaning service tersedia setiap hari</li>
-                        </ul>
-                    </div>
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-palm-900/60" data-reveal="fade">
+        <a href="{{ route('home') }}" class="transition hover:text-palm-900">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <a href="{{ route('villas.index') }}" class="transition hover:text-palm-900">Villa</a>
+        <span aria-hidden="true">/</span>
+        <span class="truncate font-medium text-palm-900">{{ $villa->name }}</span>
+    </nav>
 
-                    <!-- Cancellation Policy -->
-                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
-                        <h3 class="font-bold text-blue-900 mb-2">Kebijakan Pembatalan</h3>
-                        <p class="text-sm text-blue-800">
-                            Pembatalan gratis hingga 7 hari sebelum check-in. Pembatalan kurang dari 7 hari akan dikenakan biaya 50% dari total harga.
-                        </p>
-                    </div>
+    <!-- Hero -->
+    <div class="relative mt-5 overflow-hidden rounded-card bg-gradient-to-br from-palm-700 to-palm-900 shadow-lift" data-villa-photo="{{ $villa->id }}">
+        {{-- Ken burns lembut: mulai dari zoom kartu yang disorot, lalu mengendap (lihat layouts/_motion) --}}
+        <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}"
+             class="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[36rem]"
+             onerror="this.style.display='none'" data-kenburns="soft">
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-palm-950/85 via-palm-950/20 to-transparent"></div>
 
+        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-palm-900 backdrop-blur">
+                    <x-icon name="location" class="h-4 w-4" />
+                    {{ $villa->location }}
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-palm-900 backdrop-blur">
+                    <svg class="h-3.5 w-3.5 text-clay-500" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                    @if($hasRating)
+                        {{ number_format($villa->rating, 1) }} <span class="font-medium text-palm-900/60">({{ $villa->review_count }} ulasan)</span>
+                    @else
+                        Belum ada ulasan
+                    @endif
+                </span>
+            </div>
+            <h1 class="mt-4 max-w-3xl font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">{{ $villa->name }}</h1>
+        </div>
+    </div>
+
+    <!-- Quick facts -->
+    <div class="card rounded-card mt-6 grid grid-cols-2 divide-sand-200 sm:grid-cols-4 sm:divide-x">
+        @php
+            $facts = [
+                [$villa->bedrooms, 'Kamar tidur', 'bedroom'],
+                [$villa->bathrooms, 'Kamar mandi', 'bath'],
+                [$villa->capacity, 'Maks. tamu', 'group'],
+            ];
+        @endphp
+        @foreach($facts as [$value, $label, $iconName])
+            <div class="flex items-center gap-4 px-6 py-5" data-reveal>
+                <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-palm-50">
+                    <x-icon :name="$iconName" class="h-6 w-6" />
+                </span>
+                <div>
+                    <p class="text-xl font-bold leading-none text-palm-900">{{ $value }}</p>
+                    <p class="mt-1 text-xs uppercase tracking-wider text-palm-900/55">{{ $label }}</p>
                 </div>
             </div>
+        @endforeach
+        <div class="flex items-center gap-4 border-t border-sand-200 bg-sand-50/60 px-6 py-5 max-sm:col-span-2 max-sm:rounded-b-[2px] sm:rounded-r-[2px] sm:border-t-0" data-reveal>
+            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-clay-50">
+                <x-icon name="wallet" class="h-6 w-6" />
+            </span>
+            <div>
+                <p class="text-xl font-bold leading-none text-palm-900">{{ $rupiah($villa->price_per_night) }}</p>
+                <p class="mt-1 text-xs uppercase tracking-wider text-palm-900/55">Per malam</p>
+            </div>
+        </div>
+    </div>
 
-                    <!-- Booking Sidebar -->
-          
-                    <div class="bg-white rounded-lg shadow-lg p-6 sticky top-24 h-fit">
-                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Pesan Villa Ini</h3>
-    
-                    <!-- Success Message -->
-                    @if ($message = Session::get('success'))
-                        <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
-                            {{ $message }}
-                        </div>
-                    @endif
+    <!-- Section tabs -->
+    <div class="sticky top-[72px] z-30 -mx-4 mt-8 border-b border-sand-200 bg-sand-50/90 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        {{-- Penanda di bawah tab mengikuti bagian yang sedang dibaca (skrip di akhir halaman) --}}
+        <div class="relative flex gap-1 overflow-x-auto" data-tabs>
+            @foreach($sections as $id => $label)
+                <a href="#{{ $id }}" data-tab="{{ $id }}" class="whitespace-nowrap border-b-2 border-transparent px-4 py-3.5 text-sm font-semibold text-palm-900/65 transition hover:border-palm-300 hover:text-palm-900 aria-[current=true]:text-palm-900">{{ $label }}</a>
+            @endforeach
+            <span data-tab-indicator aria-hidden="true"
+                  class="pointer-events-none absolute bottom-0 left-0 h-0.5 w-0 rounded-full bg-palm-800 opacity-0 transition-[transform,width,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"></span>
+        </div>
+    </div>
 
-                    <!-- Error Message -->
-                    @if ($errors->any())
-                        <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-                            <ul class="list-disc list-inside">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
+    <div class="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-3">
+
+        <!-- Main Content -->
+        <div class="min-w-0 space-y-14 lg:col-span-2" data-tab-content>
+
+            <!-- Deskripsi -->
+            <div id="tentang" class="scroll-mt-36">
+                <p class="eyebrow" data-reveal>Tentang</p>
+                <h2 class="mt-2 font-display text-2xl font-semibold text-palm-900 sm:text-3xl" data-reveal="mist">Tentang villa ini</h2>
+                <p class="mt-5 whitespace-pre-line text-base leading-8 text-palm-900/75" data-reveal>{{ $villa->description }}</p>
+            </div>
+
+            <!-- Fasilitas -->
+            @if(count($amenities))
+            <div id="fasilitas" class="scroll-mt-36">
+                <p class="eyebrow" data-reveal>Fasilitas</p>
+                <h2 class="mt-2 font-display text-2xl font-semibold text-palm-900 sm:text-3xl" data-reveal="mist">Yang Anda dapatkan</h2>
+                <ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    @foreach($amenities as $amenity)
+                        <li class="flex items-center gap-3 rounded-card border border-sand-200 bg-white px-4 py-3.5 text-sm font-medium text-palm-900" data-reveal>
+                            @php $amenityIcon = App\Models\Villa::amenityIcon($amenity); @endphp
+                            <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-palm-100 text-palm-700">
+                                @if($amenityIcon)
+                                    <x-icon :name="$amenityIcon" class="h-5 w-5" />
+                                @else
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                @endif
+                            </span>
+                            {{ $amenity }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
+
+            <!-- Peraturan & kebijakan -->
+            @if(count($rules) || $policy !== '')
+            <div id="peraturan" class="scroll-mt-36">
+                <p class="eyebrow" data-reveal>Peraturan</p>
+                <h2 class="mt-2 font-display text-2xl font-semibold text-palm-900 sm:text-3xl" data-reveal="mist">Sebelum Anda menginap</h2>
+                <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    @if(count($rules))
+                        <div class="card rounded-card p-6 {{ $policy === '' ? 'sm:col-span-2' : '' }}" data-reveal>
+                            <h3 class="flex items-center gap-2.5 text-sm font-bold uppercase tracking-wider text-palm-900"><x-icon name="file" class="h-5 w-5" /> Peraturan villa</h3>
+                            <ul class="mt-4 space-y-3 text-sm text-palm-900/80">
+                                @foreach($rules as $rule)
+                                    <li class="flex items-start gap-3">
+                                        <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-clay-500"></span>
+                                        <span>{{ $rule }}</span>
+                                    </li>
                                 @endforeach
                             </ul>
                         </div>
                     @endif
-
-                    <!-- Booking Form -->
-                    <form method="POST" action="{{ route('booking.store') }}" class="space-y-4">
-                        @csrf
-
-                        <!-- Hidden Fields -->
-                        <input type="hidden" name="villa_name" value="Luxury Villa Ubud">
-                        <input type="hidden" name="villa_location" value="Ubud, Bali">
-                        <input type="hidden" name="price_per_night" value="500000">
-
-                    <!-- Check-in Date -->
-                   <div>
-                        <label class="block text-sm font-semibold mb-2">Check-in</label>
-                        <input 
-                            type="date" 
-                            name="check_in_date"
-                            value="{{ old('check_in_date') }}"
-                            onchange="calculatePrice()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('check_in_date') border-red-500 @enderror"
-                            required
-                        >
-                        @error('check_in_date')
-                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Check-out Date -->
-                    <div>
-                        <label class="block text-sm font-semibold mb-2">Check-out</label>
-                        <input 
-                            type="date" 
-                            name="check_out_date"
-                            value="{{ old('check_out_date') }}"
-                            onchange="calculatePrice()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('check_out_date') border-red-500 @enderror"
-                            required
-                        >
-                        @error('check_out_date')
-                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-                   
-                    <!-- Number of Guests -->
-                    <div>
-                        <label class="block text-sm font-semibold mb-2">Jumlah Tamu</label>
-                        <select 
-                            name="number_of_guests"
-                            value="{{ old('number_of_guests') }}"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('number_of_guests') border-red-500 @enderror"
-                            required>
-                            <option value="">Pilih jumlah tamu</option>
-                            <option value="1">1 Tamu</option>
-                            <option value="2">2 Tamu</option>
-                            <option value="3">3 Tamu</option>
-                            <option value="4">4 Tamu</option>
-                            <option value="5">5 Tamu</option>
-                            <option value="6">6 Tamu</option>
-                            <option value="7">7 Tamu</option>
-                            <option value="8">8+ Tamu</option>
-                        </select>
-                        @error('number_of_guests')
-                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Special Requests -->
-                    <div>
-                        <label class="block text-sm font-semibold mb-2">Permintaan Khusus (Opsional)</label>
-                        <textarea 
-                            name="special_requests"
-                            rows="3"
-                            value="{{ old('special_requests') }}"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('special_requests') border-red-500 @enderror"
-                            placeholder="Contoh: Butuh crib, highchair, dll"
-                        ></textarea>
-                        @error('special_requests')
-                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                  <!-- Price Breakdown -->
-                    <div class="bg-gray-100 p-4 rounded-lg">
-                        <div class="space-y-3 text-sm">
-                            <div class="flex justify-between">
-                                <span class="text-gray-600">Rp 500K × <span id="nights1">0</span> malam</span>
-                                <span class="font-semibold" id="subtotal1">Rp 0</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-gray-600">Biaya layanan</span>
-                                <span class="font-semibold">Rp 75K</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-gray-600">Pajak & biaya</span>
-                                <span class="font-semibold">Rp 75K</span>
-                            </div>
-                            <hr class="my-2">
-                            <div class="flex justify-between text-lg font-bold">
-                                <span>Total</span>
-                                <span class="text-amber-500" id="totalPrice1">Rp 0</span>
-                            </div>
+                    @if($policy !== '')
+                        <div class="card rounded-card bg-sand-50 p-6 {{ count($rules) ? '' : 'sm:col-span-2' }}" data-reveal>
+                            <h3 class="flex items-center gap-2.5 text-sm font-bold uppercase tracking-wider text-palm-900"><x-icon name="cancel-event" class="h-5 w-5" /> Kebijakan pembatalan</h3>
+                            <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-palm-900/80">{{ $policy }}</p>
                         </div>
-                    </div>
-
-                <!-- JavaScript untuk Kalkulasi Harga (Form) -->
-                <script>
-                    const pricePerNight = 500000;
-                    const serviceFee = 75000;
-                    const taxFee = 75000;
-
-                    function calculatePriceForm() {
-                        const checkInInput = document.querySelector('input[name="check_in_date"]');
-                        const checkOutInput = document.querySelector('input[name="check_out_date"]');
-                        const nightsSpan = document.getElementById('nights1');
-                        const subtotalSpan = document.getElementById('subtotal1');
-                        const totalPriceSpan = document.getElementById('totalPrice1');
-
-                        if (!checkInInput.value || !checkOutInput.value) return;
-
-                        const checkIn = new Date(checkInInput.value);
-                        const checkOut = new Date(checkOutInput.value);
-                        const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
-
-                        if (nights > 0) {
-                            const subtotal = nights * pricePerNight;
-                            const totalPrice = subtotal + serviceFee + taxFee;
-                            
-                            nightsSpan.textContent = nights;
-                            subtotalSpan.textContent = 'Rp ' + (subtotal / 1000).toLocaleString('id-ID') + 'K';
-                            totalPriceSpan.textContent = 'Rp ' + (totalPrice / 1000).toLocaleString('id-ID') + 'K';
-                        }
-                    }
-
-                    document.addEventListener('DOMContentLoaded', calculatePriceForm);
-                    document.querySelector('input[name="check_in_date"]').addEventListener('change', calculatePriceForm);
-                    document.querySelector('input[name="check_out_date"]').addEventListener('change', calculatePriceForm);
-                </script>
-
-                <!-- Book Button -->
-                <button 
-                    type="submit" 
-                    class="w-full bg-amber-500 text-white font-bold py-3 rounded-lg hover:bg-amber-600 transition">
-                    Pesan Sekarang
-                </button>
-            </form>
-
-                <!-- Info -->
-                <p class="text-xs text-gray-500 text-center mt-4">
-                    Anda akan diarahkan ke halaman konfirmasi setelah submit form ini
-                </p>
+                    @endif
+                </div>
             </div>
+            @endif
 
-                    <!-- Host Info -->
-                    <div class="mt-6 pt-6 border-t">
-                        <h3 class="font-bold mb-3">Informasi Pemilik</h3>
-                        <div class="flex items-center space-x-3">
-                            <div class="w-12 h-12 bg-amber-200 rounded-full flex items-center justify-center">
-                                <img src="{{ asset('image/young-man.png') }}" alt="Host" class="w-8 h-8">
+            <!-- Ulasan -->
+            <div id="ulasan" class="scroll-mt-36">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="eyebrow" data-reveal>Ulasan</p>
+                        <h2 class="mt-2 font-display text-2xl font-semibold text-palm-900 sm:text-3xl" data-reveal="mist">Kata para tamu</h2>
+                    </div>
+                    <a href="{{ route('booking.lookup') }}" class="text-sm font-semibold text-palm-800 underline-offset-4 hover:underline" data-reveal="fade">Sudah menginap? Tulis ulasan lewat Cek Pesanan</a>
+                </div>
+
+                @if($hasRating)
+                    <div class="card rounded-card mt-6 grid gap-6 p-6 sm:grid-cols-[auto,1fr] sm:items-center sm:gap-10" data-reveal>
+                        <div class="text-center">
+                            <p class="font-display text-6xl font-semibold leading-none text-palm-900">{{ number_format($villa->rating, 1) }}</p>
+                            <div class="mt-3 flex justify-center gap-0.5">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <svg class="h-4 w-4 {{ $i <= round($villa->rating) ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                                @endfor
                             </div>
-                            <div>
-                                <p class="font-semibold">Budi Santoso</p>
-                                <p class="text-sm text-gray-600">Member sejak 2020</p>
-                                <div class="flex items-center space-x-1 mt-1">
-                                    <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-4 h-4">
-                                    <span class="text-sm text-amber-500 font-semibold">4.8/5.0</span>
+                            <p class="mt-2 text-xs text-palm-900/55">{{ $reviewTotal }} ulasan</p>
+                        </div>
+                        <div class="space-y-2">
+                            @foreach($distribution as $score => $count)
+                                <div class="flex items-center gap-3 text-xs text-palm-900/70">
+                                    <span class="w-3 text-right font-semibold text-palm-900">{{ $score }}</span>
+                                    <div class="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
+                                        <div class="h-full rounded-full bg-clay-400" data-bar style="width: {{ round($count / $reviewTotal * 100) }}%; --bar-i: {{ $loop->index }}"></div>
+                                    </div>
+                                    <span class="w-6 text-right tabular-nums">{{ $count }}</span>
                                 </div>
-                            </div>
+                            @endforeach
                         </div>
-                        <button class="w-full bg-gray-200 text-gray-800 font-semibold py-2 rounded-lg hover:bg-gray-300 transition mt-3">
-                            Hubungi Pemilik
-                        </button>
                     </div>
-                </div>
+
+                    <div class="mt-6 space-y-4">
+                        @foreach($reviews as $review)
+                            @php $reviewer = $review->user?->name ?? $review->booking?->name ?? 'Tamu'; @endphp
+                            <article class="card rounded-card p-6" data-reveal>
+                                <div class="flex items-start justify-between gap-4">
+                                    <div class="flex items-center gap-3">
+                                        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-palm-100 text-sm font-bold text-palm-800">{{ strtoupper(mb_substr($reviewer, 0, 1)) }}</span>
+                                        <div>
+                                            <p class="text-sm font-semibold text-palm-900">{{ $reviewer }}</p>
+                                            <p class="text-xs text-palm-900/50">{{ $review->created_at->format('d M Y') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-0.5" aria-label="Rating {{ $review->rating }} dari 5">
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <svg class="h-4 w-4 {{ $i <= $review->rating ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                                        @endfor
+                                    </div>
+                                </div>
+                                @if($review->comment)
+                                    <p class="mt-4 text-sm leading-relaxed text-palm-900/80">{{ $review->comment }}</p>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="mt-6 rounded-card border border-dashed border-sand-300 bg-white/60 p-10 text-center" data-reveal>
+                        <p class="font-display text-lg font-semibold text-palm-900">Belum ada ulasan</p>
+                        <p class="mt-1 text-sm text-palm-900/60">Jadilah tamu pertama yang membagikan pengalamannya.</p>
+                    </div>
+                @endif
             </div>
+        </div>
+
+        <!-- Booking Card -->
+        <aside id="booking" class="scroll-mt-36">
+            <div class="card rounded-card sticky top-36 overflow-hidden shadow-lift" data-reveal>
+                <div class="bg-palm-900 px-6 py-5 text-white">
+                    <p class="text-xs uppercase tracking-wider text-white/60">Harga per malam</p>
+                    <p class="mt-1 font-display text-3xl font-semibold">{{ $rupiah($villa->price_per_night) }}</p>
+                </div>
+
+                <form method="POST" action="{{ route('booking.store') }}" class="space-y-4 p-6"
+                      x-data="{ busy: false }" @submit="busy = true" @pageshow.window="busy = false">
+                    @csrf
+
+                    <input type="hidden" name="villa_id" value="{{ $villa->id }}">
+                    @error('villa_id')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+
+                    <div>
+                        <label class="label" for="name">Nama lengkap</label>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name"
+                               placeholder="Nama Anda" class="field @error('name') !border-red-400 @enderror" required>
+                        @error('name')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="label" for="email">Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" maxlength="150" autocomplete="email"
+                               placeholder="nama@email.com" class="field @error('email') !border-red-400 @enderror" required>
+                        <p class="mt-1 text-xs text-palm-900/50">Tidak perlu akun. Email dipakai untuk mengecek pesanan Anda.</p>
+                        @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="label" for="check_in_date">Check-in</label>
+                            <input id="check_in_date" type="date" name="check_in_date" value="{{ old('check_in_date') }}" min="{{ date('Y-m-d') }}"
+                                   class="field !px-3 @error('check_in_date') !border-red-400 @enderror" required>
+                            @error('check_in_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="label" for="check_out_date">Check-out</label>
+                            <input id="check_out_date" type="date" name="check_out_date" value="{{ old('check_out_date') }}" min="{{ date('Y-m-d') }}"
+                                   class="field !px-3 @error('check_out_date') !border-red-400 @enderror" required>
+                            @error('check_out_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="label" for="number_of_guests">Jumlah tamu</label>
+                        <select id="number_of_guests" name="number_of_guests" class="field @error('number_of_guests') !border-red-400 @enderror" required>
+                            <option value="">Pilih jumlah</option>
+                            @for($i = 1; $i <= max((int) $villa->capacity, 1); $i++)
+                                <option value="{{ $i }}" @selected(old('number_of_guests') == $i)>{{ $i }} tamu</option>
+                            @endfor
+                        </select>
+                        @error('number_of_guests')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="label" for="special_requests">Permintaan khusus <span class="font-normal normal-case tracking-normal text-palm-900/40">(opsional)</span></label>
+                        <textarea id="special_requests" name="special_requests" rows="2" class="field @error('special_requests') !border-red-400 @enderror"
+                                  placeholder="Contoh: butuh baby crib, late check-in...">{{ old('special_requests') }}</textarea>
+                        @error('special_requests')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="space-y-2 rounded-xl bg-sand-100 p-4 text-sm">
+                        <div class="flex justify-between gap-3 text-palm-900/75">
+                            <span>{{ $rupiah($villa->price_per_night) }} &times; <span id="nights">0</span> malam</span>
+                            <span id="subtotal" class="font-semibold text-palm-900">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between border-t border-sand-300 pt-2 text-base font-bold text-palm-900">
+                            <span>Total</span>
+                            <span id="totalPrice" class="origin-right">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" :disabled="busy" class="btn-clay w-full !py-3.5">
+                        <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                        <span x-text="busy ? 'Memproses...' : 'Pesan sekarang'">Pesan sekarang</span>
+                    </button>
+                    <p class="text-center text-xs text-palm-900/50">Setelah memesan, Anda mendapat kode untuk melihat atau membatalkan pesanan.</p>
+                </form>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Villa lainnya -->
+    @if($related->count())
+    <div class="mt-20 border-t border-sand-200 pt-14">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="eyebrow" data-reveal>Jelajahi lagi</p>
+                <h2 class="mt-2 font-display text-2xl font-semibold text-palm-900 sm:text-3xl" data-reveal="mist">Villa lainnya untuk Anda</h2>
+            </div>
+            <a href="{{ route('villas.index') }}" class="inline-block py-2 text-sm font-semibold text-palm-800 underline-offset-4 hover:underline" data-reveal="fade">Lihat semua villa</a>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($related as $other)
+                <a href="{{ route('villa.detail', $other) }}" class="group card rounded-card overflow-hidden transition hover:-translate-y-1 hover:shadow-lift" data-reveal>
+                    {{-- rounded-t mengikuti sudut kartu (rounded-card 3px dikurangi border 1px) agar foto transisinya tidak bersudut tajam --}}
+                    <div class="aspect-[4/3] overflow-hidden rounded-t-[2px] bg-gradient-to-br from-palm-700 to-palm-900" data-villa-photo="{{ $other->id }}">
+                        <img src="{{ $other->image_url }}" alt="{{ $other->name }}" loading="lazy"
+                             class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <h3 class="font-display text-lg font-semibold text-palm-900">{{ $other->name }}</h3>
+                            @if($other->review_count > 0)
+                                <span class="flex flex-shrink-0 items-center gap-1 text-sm font-semibold text-palm-900">
+                                    <svg class="h-4 w-4 text-clay-500" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                                    {{ number_format($other->rating, 1) }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="mt-1 text-sm text-palm-900/60">{{ $other->location }}</p>
+                        <p class="mt-4 text-sm text-palm-900/60"><span class="text-base font-bold text-palm-900">{{ $rupiah($other->price_per_night) }}</span> / malam</p>
+                    </div>
+                </a>
+            @endforeach
         </div>
     </div>
+    @endif
 </section>
 
-<!-- Reviews Section -->
-<section class="py-16 bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-bold mb-8">Review dari Tamu</h2>
-
-        <div class="space-y-6">
-            <!-- Review 1 -->
-            <div class="bg-white rounded-lg p-6">
-                <div class="flex items-start space-x-4">
-                    <div class="w-12 h-12 bg-blue-200 rounded-full flex items-center justify-center">
-                        <img src="{{ asset('image/traveler.png') }}" alt="Traveler" class="w-8 h-8">
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <p class="font-bold">John Doe</p>
-                                <p class="text-sm text-gray-600">Diposting 2 bulan lalu</p>
-                            </div>
-                            <div class="flex items-center space-x-1">
-                                <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-5 h-5">
-                                <span class="text-amber-500 font-semibold">5/5</span>
-                            </div>
-                        </div>
-                        <p class="text-gray-700">Villa yang luar biasa! Pemandangan indah, staff yang ramah, dan fasilitas yang lengkap. Kami sangat merekomendasikan villa ini untuk liburan keluarga. Pasti akan kembali lagi!</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Review 2 -->
-            <div class="bg-white rounded-lg p-6">
-                <div class="flex items-start space-x-4">
-                    <div class="w-12 h-12 bg-green-200 rounded-full flex items-center justify-center">
-                        <img src="{{ asset('image/tourist.png') }}" alt="Tourist" class="w-8 h-8">
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <p class="font-bold">Maria Garcia</p>
-                                <p class="text-sm text-gray-600">Diposting 1 bulan lalu</p>
-                            </div>
-                            <div class="flex items-center space-x-1">
-                                <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-5 h-5">
-                                <span class="text-amber-500 font-semibold">4.8/5</span>
-                            </div>
-                        </div>
-                        <p class="text-gray-700">Pengalaman menginap yang sangat menyenangkan. Pool pribadi kami yang favorit. Hanya masalah kecil dengan WiFi yang sempat disconnect, tapi sudah diperbaiki dengan cepat oleh tim support.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Review 3 -->
-            <div class="bg-white rounded-lg p-6">
-                <div class="flex items-start space-x-4">
-                    <div class="w-12 h-12 bg-purple-200 rounded-full flex items-center justify-center">
-                        <img src="{{ asset('image/manager.png') }}" alt="Manager" class="w-8 h-8">
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <p class="font-bold">Ahmad Wijaya</p>
-                                <p class="text-sm text-gray-600">Diposting 3 minggu lalu</p>
-                            </div>
-                            <div class="flex items-center space-x-1">
-                                <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-5 h-5">
-                                <span class="text-amber-500 font-semibold">4.7/5</span>
-                            </div>
-                        </div>
-                        <p class="text-gray-700">Villa yang nyaman dan tenang, cocok untuk istirahat dan relaksasi. Lokasi strategis dekat dengan restoran lokal dan toko-toko. Harga sebanding dengan kualitas yang diberikan.</p>
-                    </div>
-                </div>
-            </div>
+<!-- Bar pesan (mobile). Turun dari layar selama form pesan terlihat, agar tidak menutupi tombolnya. -->
+<div class="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-white/95 px-4 py-3 shadow-lift backdrop-blur transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none data-[hidden]:translate-y-[120%] lg:hidden"
+     data-booking-bar data-slide-up>
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] uppercase tracking-wider text-palm-900/55">Mulai dari</p>
+            <p class="text-lg font-bold leading-tight text-palm-900">{{ $rupiah($villa->price_per_night) }}<span class="text-xs font-medium text-palm-900/55"> / malam</span></p>
         </div>
-
-        <!-- Load More Reviews Button -->
-        <div class="text-center mt-8">
-            <button class="px-8 py-3 border-2 border-amber-500 text-amber-500 font-bold rounded-lg hover:bg-amber-50 transition">
-                Lihat 240+ review lainnya
-            </button>
-        </div>
+        <a href="#booking" class="btn-clay !px-7 !py-3">Pesan</a>
     </div>
-</section>
+</div>
 
-<!-- Related Villas Section -->
-<section class="py-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-bold mb-8">Villa Serupa yang Mungkin Anda Sukai</h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <!-- Villa Card 1 -->
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition">
-                <div class="relative">
-                    <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=500&h=300&fit=crop" alt="Villa" class="w-full h-64 object-cover">
-                    <div class="absolute top-4 right-4 bg-amber-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center space-x-1">
-                        <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-4 h-4">
-                        <span>4.9</span>
-                    </div>
-                </div>
-                <div class="p-6">
-                    <h3 class="text-xl font-bold mb-2">Villa Beachfront Luxury</h3>
-                    <p class="text-gray-600 text-sm mb-3 flex items-center">
-                        <img src="{{ asset('image/location.png') }}" alt="Location" class="w-4 h-4 mr-2">
-                        Seminyak, Bali
-                    </p>
-                    <div class="flex justify-between items-center">
-                        <span class="text-2xl font-bold text-amber-500">Rp 750K</span>
-                        <a href="/villa-detail/2" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-600 transition">Lihat</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Villa Card 2 -->
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition">
-                <div class="relative">
-                    <img src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=500&h=300&fit=crop" alt="Villa" class="w-full h-64 object-cover">
-                    <div class="absolute top-4 right-4 bg-amber-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center space-x-1">
-                        <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-4 h-4">
-                        <span>4.7</span>
-                    </div>
-                </div>
-                <div class="p-6">
-                    <h3 class="text-xl font-bold mb-2">Villa Mountain View</h3>
-                    <p class="text-gray-600 text-sm mb-3 flex items-center">
-                        <img src="{{ asset('image/location.png') }}" alt="Location" class="w-4 h-4 mr-2">
-                        Kuta, Bali
-                    </p>
-                    <div class="flex justify-between items-center">
-                        <span class="text-2xl font-bold text-amber-500">Rp 600K</span>
-                        <a href="/villa-detail/3" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-600 transition">Lihat</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Villa Card 3 -->
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition">
-                <div class="relative">
-                    <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500&h=300&fit=crop" alt="Villa" class="w-full h-64 object-cover">
-                    <div class="absolute top-4 right-4 bg-amber-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center space-x-1">
-                        <img src="{{ asset('image/rating.png') }}" alt="Rating" class="w-4 h-4">
-                        <span>4.6</span>
-                    </div>
-                </div>
-                <div class="p-6">
-                    <h3 class="text-xl font-bold mb-2">Villa Garden Sanctuary</h3>
-                    <p class="text-gray-600 text-sm mb-3 flex items-center">
-                        <img src="{{ asset('image/location.png') }}" alt="Location" class="w-4 h-4 mr-2">
-                        Ubud, Bali
-                    </p>
-                    <div class="flex justify-between items-center">
-                        <span class="text-2xl font-bold text-amber-500">Rp 1M</span>
-                        <a href="/villa-detail/4" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-600 transition">Lihat</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- JavaScript for Image Gallery -->
 <script>
-    function changeImage(src) {
-        document.getElementById('mainImage').src = src;
-    }
+    (function () {
+        const pricePerNight = {{ (float) $villa->price_per_night }};
+        const rupiah = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+        const checkIn = document.getElementById('check_in_date');
+        const checkOut = document.getElementById('check_out_date');
+        const nightsEl = document.getElementById('nights');
+        const subtotalEl = document.getElementById('subtotal');
+        const totalEl = document.getElementById('totalPrice');
+
+        const iso = (d) => d.toISOString().slice(0, 10);
+
+        // Total berdenyut sekali setiap nilainya berubah (window.bvAnimate di layouts/_motion)
+        function setTotal(value) {
+            if (totalEl.textContent === value) return;
+            totalEl.textContent = value;
+            if (window.bvAnimate) window.bvAnimate(totalEl, 'bump');
+        }
+
+        function calculatePrice() {
+            if (checkIn.value) {
+                const next = new Date(checkIn.value);
+                next.setDate(next.getDate() + 1);
+                checkOut.min = iso(next);
+                if (checkOut.value && checkOut.value < checkOut.min) checkOut.value = '';
+            }
+
+            let nights = 0;
+            if (checkIn.value && checkOut.value) {
+                nights = Math.ceil((new Date(checkOut.value) - new Date(checkIn.value)) / 86400000);
+            }
+            nights = Math.max(nights, 0);
+
+            nightsEl.textContent = nights;
+            subtotalEl.textContent = rupiah(nights * pricePerNight);
+            setTotal(rupiah(nights * pricePerNight));
+        }
+
+        document.addEventListener('DOMContentLoaded', calculatePrice);
+        checkIn.addEventListener('change', calculatePrice);
+        checkOut.addEventListener('change', calculatePrice);
+    })();
+
+    // Tab bagian: tandai bagian yang sedang dibaca dan geser garis penandanya ke sana
+    (function () {
+        const bar = document.querySelector('[data-tabs]');
+        const indicator = bar.querySelector('[data-tab-indicator]');
+        const content = document.querySelector('[data-tab-content]');
+        const tabs = Array.from(bar.querySelectorAll('[data-tab]'));
+        const sections = tabs.map((tab) => document.getElementById(tab.dataset.tab));
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let current = null;
+        let queued = false;
+
+        // Bagian aktif: yang terakhir melewati garis tepat di bawah tab (scroll-mt-36 pada tiap bagian
+        // membuat tab yang diklik berhenti di atas garis ini). "Tentang" letaknya tepat di bawah tab,
+        // jadi sudah aktif sejak halaman dibuka. Tidak ada yang aktif di luar kolom konten.
+        function activeIndex() {
+            const line = bar.getBoundingClientRect().bottom + 48;
+            if (content.getBoundingClientRect().bottom < line) return -1;
+            let index = -1;
+            sections.forEach((section, i) => {
+                if (section.getBoundingClientRect().top <= line) index = i;
+            });
+            return index;
+        }
+
+        function update() {
+            queued = false;
+            const index = activeIndex();
+            if (index === current) return;
+            current = index;
+
+            // Semua ukuran dibaca dulu, baru kemudian ditulis, agar layout tidak dihitung ulang di tengah jalan
+            const tab = tabs[index];
+            const left = tab ? tab.offsetLeft : 0;
+            const width = tab ? tab.offsetWidth : 0;
+            const scrollLeft = bar.scrollLeft;
+            const visibleWidth = bar.clientWidth;
+
+            tabs.forEach((t, i) => {
+                if (i === index) t.setAttribute('aria-current', 'true');
+                else t.removeAttribute('aria-current');
+            });
+
+            if (!tab) {
+                indicator.style.opacity = '0';
+                return;
+            }
+            indicator.style.opacity = '1';
+            indicator.style.width = width + 'px';
+            indicator.style.transform = 'translateX(' + left + 'px)';
+
+            // Di HP deretan tab bisa digeser: pastikan tab aktif terlihat
+            if (left < scrollLeft || left + width > scrollLeft + visibleWidth) {
+                bar.scrollTo({ left: Math.max(left - 16, 0), behavior: reduceMotion ? 'auto' : 'smooth' });
+            }
+        }
+
+        function queue() {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(update);
+        }
+
+        // Lebar tab berubah saat ukuran layar atau font berubah: hitung ulang posisi garis
+        function remeasure() {
+            current = null;
+            queue();
+        }
+
+        window.addEventListener('scroll', queue, { passive: true });
+        window.addEventListener('resize', remeasure);
+        if (document.fonts) document.fonts.ready.then(remeasure);
+        update();
+    })();
+
+    // Bar pesan di HP turun selama form pesan terlihat
+    (function () {
+        const bookingBar = document.querySelector('[data-booking-bar]');
+        const form = document.getElementById('booking');
+        if (!('IntersectionObserver' in window)) return;
+
+        new IntersectionObserver((entries) => {
+            const formVisible = entries[0].isIntersecting;
+            bookingBar.toggleAttribute('data-hidden', formVisible);
+            bookingBar.toggleAttribute('inert', formVisible);
+        }, { threshold: 0.15 }).observe(form);
+    })();
 </script>
 
 @endsection

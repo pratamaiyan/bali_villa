@@ -1,193 +1,119 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
-@section('title', 'Reports & Analytics - Admin')
+@section('title', 'Laporan - Admin Bali Villa')
 
 @section('content')
 
-<section class="min-h-screen bg-gray-100 py-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <!-- Header -->
-        <div class="mb-8 flex justify-between items-center">
-            <div>
-                <h1 class="text-4xl font-bold text-gray-900 mb-2">Reports & Analytics</h1>
-                <p class="text-gray-600">Analisis data dan performa Bali Villa</p>
+@php
+    $byStatus = $bookingsByStatus->pluck('count', 'status');
+    $activeBookings = max($totalBookings - $cancelledBookings, 0);
+    $bookingsPerGuest = $totalGuests > 0 ? $totalBookings / $totalGuests : 0;
+    $avgBookingValue = $activeBookings > 0 ? abs($totalRevenue) / $activeBookings : 0;
+    $cancellationRate = $totalBookings > 0 ? ($cancelledBookings / $totalBookings) * 100 : 0;
+
+    $statusMeta = [
+        'pending'   => ['Menunggu',     'bg-amber-500', 'text-amber-700'],
+        'confirmed' => ['Dikonfirmasi', 'bg-sky-500',   'text-sky-700'],
+        'completed' => ['Selesai',      'bg-palm-500',  'text-palm-700'],
+        'cancelled' => ['Dibatalkan',   'bg-red-500',   'text-red-700'],
+    ];
+
+    $metrics = [
+        ['Total pendapatan', 'Rp ' . number_format(abs($totalRevenue), 0, ',', '.'), 'bg-palm-100 text-palm-800', 'M12 8c-1.7 0-3 .9-3 2s1.3 2 3 2 3 .9 3 2-1.3 2-3 2m0-8c1.1 0 2.1.4 2.6 1M12 8V6m0 10v2m9-6a9 9 0 11-18 0 9 9 0 0118 0z'],
+        ['Total booking', $totalBookings, 'bg-sand-200 text-palm-800', 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'],
+        ['Total tamu', $totalGuests, 'bg-palm-100 text-palm-800', 'M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 10a4 4 0 100-8 4 4 0 000 8zM21 20v-2a4 4 0 00-3-3.87'],
+        ['Booking dibatalkan', $cancelledBookings, 'bg-red-100 text-red-600', 'M6 18L18 6M6 6l12 12'],
+    ];
+@endphp
+
+<!-- Header -->
+<div>
+    <p class="eyebrow">Analitik</p>
+    <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight text-palm-900 sm:text-4xl">Laporan</h1>
+    <p class="mt-2 text-sm text-palm-900/65">Analisis data dan performa Bali Villa.</p>
+</div>
+
+<!-- Metrics -->
+<div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    @foreach($metrics as [$label, $value, $iconClass, $icon])
+        <div class="card p-6">
+            <div class="flex items-center justify-between gap-3">
+                <p class="min-w-0 text-sm font-medium text-palm-900/65">{{ $label }}</p>
+                <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl {{ $iconClass }}">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                </span>
             </div>
-            <a href="{{ route('admin.dashboard') }}" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition">
-                Kembali ke Dashboard
-            </a>
+            {{-- Nilai memakai lebar penuh kartu; ukuran diperkecil saat 4 kolom agar nominal rupiah tidak terpotong --}}
+            <p class="mt-3 font-display text-2xl font-semibold text-palm-900 sm:text-3xl xl:text-2xl 2xl:text-3xl">{{ $value }}</p>
         </div>
+    @endforeach
+</div>
 
-        <!-- Key Metrics -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            
-            <!-- Total Revenue -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-gray-600 text-sm mb-1">Total Revenue</p>
-                        <p class="text-3xl font-bold text-amber-600">Rp {{ number_format($totalRevenue / 1000000, 1) }}M</p>
-                    </div>
-                    <!-- Pastikan folder 'images' atau 'image' sudah benar -->
-                    <img src="{{ asset('image/wallet.png') }}" alt="Revenue" class="w-16 h-16 opacity-30">
-                </div>
-            </div>
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-            <!-- Total Bookings -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-gray-600 text-sm mb-1">Total Bookings</p>
-                        <p class="text-3xl font-bold text-blue-600">{{ $totalBookings }}</p>
-                    </div>
-                    <img src="{{ asset('image/calendar-outline.png') }}" alt="Bookings" class="w-16 h-16 opacity-30">
-                </div>
-            </div>
-
-            <!-- Total Users -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-gray-600 text-sm mb-1">Total Users</p>
-                        <p class="text-3xl font-bold text-green-600">{{ $totalUsers }}</p>
-                    </div>
-                    <img src="{{ asset('image/group.png') }}" alt="Users" class="w-16 h-16 opacity-30">
-                </div>
-            </div>
-
-            <!-- Cancelled Bookings -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-gray-600 text-sm mb-1">Cancelled Bookings</p>
-                        <p class="text-3xl font-bold text-red-600">{{ $cancelledBookings }}</p>
-                    </div>
-                    <img src="{{ asset('image/cancel-event.png') }}" alt="Cancelled" class="w-16 h-16 opacity-30">
-                </div>
-            </div>
-
-        </div> <!-- INI ADALAH TAG PENUTUP YANG HILANG SEBELUMNYA -->
-
-        <!-- Booking Status Distribution -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            
-            <!-- Bookings by Status -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <h2 class="text-2xl font-bold text-gray-900 mb-6">Booking Status Distribution</h2>
-                <div class="space-y-4">
+    <!-- Status distribution -->
+    <div class="card p-6">
+        <h2 class="font-display text-xl font-semibold text-palm-900">Distribusi status booking</h2>
+        @if($bookingsByStatus->count() > 0)
+            <div class="mt-6 space-y-5">
+                @foreach($bookingsByStatus as $row)
                     @php
-                        $statuses = ['pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
-                        $statusColors = [
-                            'pending' => 'yellow',
-                            'confirmed' => 'green',
-                            'completed' => 'blue',
-                            'cancelled' => 'red'
-                        ];
+                        $percentage = $totalBookings > 0 ? ($row->count / $totalBookings) * 100 : 0;
+                        [$label, $bar, $text] = $statusMeta[$row->status] ?? [ucfirst($row->status), 'bg-gray-500', 'text-gray-700'];
                     @endphp
-                    
-                    @foreach($bookingsByStatus as $booking)
-                        @php
-                            $percentage = $totalBookings > 0 ? ($booking->count / $totalBookings) * 100 : 0;
-                            $color = $statusColors[$booking->status] ?? 'gray';
-                        @endphp
-                        
-                        <div>
-                            <div class="flex justify-between mb-2">
-                                <span class="font-semibold text-gray-900">{{ ucfirst($booking->status) }}</span>
-                                <span class="text-gray-600">{{ $booking->count }} ({{ number_format($percentage, 1) }}%)</span>
-                            </div>
-                            <div class="w-full bg-gray-200 rounded-full h-3">
-                                <div 
-                                    class="h-3 rounded-full bg-{{ $color }}-500"
-                                    style="width: {{ $percentage }}%"
-                                ></div>
-                            </div>
+                    <div>
+                        <div class="mb-2 flex items-baseline justify-between">
+                            <span class="text-sm font-semibold text-palm-900">{{ $label }}</span>
+                            <span class="text-sm font-bold {{ $text }}">{{ $row->count }} <span class="font-medium text-palm-900/50">({{ number_format($percentage, 1) }}%)</span></span>
                         </div>
-                    @endforeach
-                </div>
-            </div>
-
-            <!-- Performance Metrics -->
-            <div class="bg-white rounded-lg shadow-lg p-6">
-                <h2 class="text-2xl font-bold text-gray-900 mb-6">Performance Metrics</h2>
-                <div class="space-y-4">
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-600 text-sm mb-1">Conversion Rate</p>
-                        @php
-                            $conversionRate = $totalUsers > 0 ? ($totalBookings / $totalUsers) * 100 : 0;
-                        @endphp
-                        <p class="text-3xl font-bold text-gray-900">{{ number_format($conversionRate, 1) }}%</p>
-                        <p class="text-xs text-gray-500 mt-2">Bookings per User</p>
+                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-sand-100">
+                            <div class="h-full rounded-full {{ $bar }}" style="width: {{ $percentage }}%"></div>
+                        </div>
                     </div>
-
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-600 text-sm mb-1">Average Booking Value</p>
-                        @php
-                            $avgBookingValue = $totalBookings > 0 ? $totalRevenue / $totalBookings : 0;
-                        @endphp
-                        <p class="text-3xl font-bold text-amber-600">Rp {{ number_format($avgBookingValue / 1000, 0, ',', '.') }}K</p>
-                        <p class="text-xs text-gray-500 mt-2">Per Booking</p>
-                    </div>
-
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-600 text-sm mb-1">Cancellation Rate</p>
-                        @php
-                            $cancellationRate = $totalBookings > 0 ? ($cancelledBookings / $totalBookings) * 100 : 0;
-                        @endphp
-                        <p class="text-3xl font-bold text-red-600">{{ number_format($cancellationRate, 1) }}%</p>
-                        <p class="text-xs text-gray-500 mt-2">Cancelled Bookings</p>
-                    </div>
-                </div>
+                @endforeach
             </div>
-
-        </div>
-
-        <!-- Summary Table -->
-        <div class="bg-white rounded-lg shadow-lg p-6">
-            <h2 class="text-2xl font-bold text-gray-900 mb-6">Summary</h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead class="bg-gray-100">
-                        <tr>
-                            <th class="px-6 py-4 text-left font-semibold text-gray-900">Metric</th>
-                            <th class="px-6 py-4 text-right font-semibold text-gray-900">Value</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="border-b">
-                            <td class="px-6 py-4 text-gray-600">Total Revenue</td>
-                            <td class="px-6 py-4 text-right font-bold text-amber-600">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</td>
-                        </tr>
-                        <tr class="border-b">
-                            <td class="px-6 py-4 text-gray-600">Total Bookings</td>
-                            <td class="px-6 py-4 text-right font-bold text-gray-900">{{ $totalBookings }}</td>
-                        </tr>
-                        <tr class="border-b">
-                            <td class="px-6 py-4 text-gray-600">Total Users</td>
-                            <td class="px-6 py-4 text-right font-bold text-gray-900">{{ $totalUsers }}</td>
-                        </tr>
-                        <tr class="border-b">
-                            <td class="px-6 py-4 text-gray-600">Pending Bookings</td>
-                            <td class="px-6 py-4 text-right font-bold text-yellow-600">
-                                @php echo \App\Models\Booking::where('status', 'pending')->count(); @endphp
-                            </td>
-                        </tr>
-                        <tr class="border-b">
-                            <td class="px-6 py-4 text-gray-600">Confirmed Bookings</td>
-                            <td class="px-6 py-4 text-right font-bold text-green-600">
-                                @php echo \App\Models\Booking::where('status', 'confirmed')->count(); @endphp
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="px-6 py-4 text-gray-600">Cancelled Bookings</td>
-                            <td class="px-6 py-4 text-right font-bold text-red-600">{{ $cancelledBookings }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
+        @else
+            <p class="mt-6 text-sm text-palm-900/60">Belum ada data booking.</p>
+        @endif
     </div>
-</section>
+
+    <!-- Performance -->
+    <div class="card p-6">
+        <h2 class="font-display text-xl font-semibold text-palm-900">Indikator performa</h2>
+        <div class="mt-6 space-y-4">
+            <div class="rounded-2xl bg-palm-50 p-5">
+                <p class="text-sm font-semibold text-palm-700">Booking per tamu</p>
+                <p class="mt-1 font-display text-3xl font-semibold text-palm-900">{{ number_format($bookingsPerGuest, 2, ',', '.') }}</p>
+                <p class="mt-1 text-xs text-palm-900/55">Rata-rata jumlah booking tiap email tamu</p>
+            </div>
+            <div class="rounded-2xl bg-sand-100 p-5">
+                <p class="text-sm font-semibold text-palm-800">Rata-rata nilai booking</p>
+                <p class="mt-1 font-display text-3xl font-semibold text-palm-900">Rp {{ number_format($avgBookingValue, 0, ',', '.') }}</p>
+                <p class="mt-1 text-xs text-palm-900/55">Per booking, tidak termasuk yang dibatalkan</p>
+            </div>
+            <div class="rounded-2xl bg-red-50 p-5">
+                <p class="text-sm font-semibold text-red-700">Tingkat pembatalan</p>
+                <p class="mt-1 font-display text-3xl font-semibold text-palm-900">{{ number_format($cancellationRate, 1, ',', '.') }}%</p>
+                <p class="mt-1 text-xs text-palm-900/55">{{ $cancelledBookings }} dari {{ $totalBookings }} booking</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary -->
+<div class="card mt-8 overflow-hidden">
+    <div class="px-6 py-5">
+        <h2 class="font-display text-xl font-semibold text-palm-900">Ringkasan</h2>
+    </div>
+    <dl class="divide-y divide-sand-100 border-t border-sand-100 text-sm">
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Total pendapatan</dt><dd class="font-bold text-palm-900">Rp {{ number_format(abs($totalRevenue), 0, ',', '.') }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Total booking</dt><dd class="font-bold text-palm-900">{{ $totalBookings }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Total tamu</dt><dd class="font-bold text-palm-900">{{ $totalGuests }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Booking menunggu</dt><dd class="font-bold text-amber-700">{{ $byStatus['pending'] ?? 0 }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Booking dikonfirmasi</dt><dd class="font-bold text-sky-700">{{ $byStatus['confirmed'] ?? 0 }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Booking selesai</dt><dd class="font-bold text-palm-700">{{ $byStatus['completed'] ?? 0 }}</dd></div>
+        <div class="flex justify-between px-6 py-4"><dt class="text-palm-900/65">Booking dibatalkan</dt><dd class="font-bold text-red-700">{{ $cancelledBookings }}</dd></div>
+    </dl>
+</div>
 
 @endsection

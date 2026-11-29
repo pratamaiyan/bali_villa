@@ -1,124 +1,73 @@
-@extends('layouts.app')
+@extends('layouts.auth')
 
-@section('title', 'Login - Bali Villa')
+@section('title', 'Masuk Admin - Bali Villa')
 
 @section('content')
 
-<section class="min-h-screen bg-gray-50 flex items-center justify-center py-12">
-    <div class="max-w-md w-full">
-        
-        <!-- Login Card -->
-        <div class="bg-white rounded-lg shadow-lg p-8">
-            
-            <!-- Header -->
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-gray-900 mb-2">Masuk ke Akun Anda</h1>
-                <p class="text-gray-600">Nikmati pengalaman memesan villa terbaik di Bali</p>
-            </div>
+<div x-data="{ show: false, busy: false }" @pageshow.window="busy = false"
+     class="grid items-center gap-8 md:grid-cols-2 md:gap-14">
 
-            <!-- Success Message -->
-            @if ($message = Session::get('success'))
-                <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
-                    {{ $message }}
-                </div>
-            @endif
-
-            <!-- Error Message -->
-            @if ($errors->any())
-                <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-                    <ul class="list-disc list-inside">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <!-- Login Form -->
-            <form method="POST" action="{{ route('login.store') }}" class="space-y-6">
-                @csrf
-                
-                <!-- Email -->
-                <div>
-                    <label class="block text-sm font-semibold mb-2">Email</label>
-                    <input 
-                        type="email" 
-                        name="email"
-                        value="{{ old('email') }}"
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('email') border-red-500 @enderror" 
-                        placeholder="Masukkan email Anda"
-                        required
-                    >
-                    @error('email')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Password -->
-                <div>
-                    <label class="block text-sm font-semibold mb-2">Password</label>
-                    <input 
-                        type="password" 
-                        name="password"
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 @error('password') border-red-500 @enderror" 
-                        placeholder="Masukkan password Anda"
-                        required
-                    >
-                    @error('password')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Remember Me & Forgot Password -->
-                <div class="flex items-center justify-between">
-                    <label class="flex items-center space-x-2">
-                        <input type="checkbox" name="remember" class="w-4 h-4 text-amber-500 rounded">
-                        <span class="text-sm text-gray-600">Ingat saya</span>
-                    </label>
-                    <a href="#" class="text-sm text-amber-500 hover:text-amber-600">
-                        Lupa password?
-                    </a>
-                </div>
-
-                <!-- Login Button -->
-                <button 
-                    type="submit" 
-                    class="w-full bg-amber-500 text-white font-bold py-3 rounded-lg hover:bg-amber-600 transition"
-                >
-                    Masuk
-                </button>
-            </form>
-
-            <!-- Divider -->
-            <div class="mt-6 relative">
-                <div class="absolute inset-0 flex items-center">
-                    <div class="w-full border-t border-gray-300"></div>
-                </div>
-                <div class="relative flex justify-center text-sm">
-                    <span class="px-2 bg-white text-gray-500">atau</span>
-                </div>
-            </div>
-
-            <!-- Register Link -->
-            <div class="mt-8 text-center">
-                <p class="text-gray-600">
-                    Belum punya akun? 
-                    <a href="{{ route('register') }}" class="text-amber-500 font-semibold hover:text-amber-600">
-                        Daftar di sini
-                    </a>
-                </p>
-            </div>
-
-        </div>
-
-        <!-- Additional Info -->
-        <div class="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
-            <p class="text-sm text-blue-800">
-                ✓ Keamanan data Anda adalah prioritas kami. Kami menggunakan enkripsi tingkat bank untuk melindungi informasi Anda.
-            </p>
-        </div>
-
+    <!-- Kiri: sapaan -->
+    <div>
+        <h1 class="font-display text-3xl font-medium leading-tight tracking-tight text-palm-900 md:text-4xl">Masuk Admin</h1>
+        <p class="mt-2 text-sm text-palm-900/80 md:text-base">Khusus pengelola Bali Villa.</p>
     </div>
-</section>
+
+    <!-- Kanan: form -->
+    <div>
+
+    @if ($message = session('success'))
+        <div class="mt-5 flex items-start gap-2.5 rounded-lg border border-palm-200 bg-palm-50 px-3.5 py-3 text-[13px] text-palm-800" role="status">
+            <svg class="mt-px h-4 w-4 flex-shrink-0 text-palm-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>{{ $message }}</span>
+        </div>
+    @endif
+
+    @if ($message = session('error'))
+        <div class="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] text-red-700" role="alert">
+            <svg class="mt-px h-4 w-4 flex-shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v5m0 3.5h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>{{ $message }}</span>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('login.store') }}" class="mt-7 space-y-4" @submit="busy = true" novalidate>
+        @csrf
+
+        <div>
+            <label class="auth-label" for="email">Alamat email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" autofocus required
+                   @error('email') aria-invalid="true" @enderror
+                   class="auth-input @error('email') !border-red-400 !ring-4 !ring-red-100 @enderror">
+            @error('email')<p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>@enderror
+        </div>
+
+        <div>
+            <label class="auth-label" for="password">Password</label>
+            <div class="relative">
+                <input id="password" :type="show ? 'text' : 'password'" name="password" autocomplete="current-password" required
+                       @error('password') aria-invalid="true" @enderror
+                       class="auth-input !pr-11 @error('password') !border-red-400 !ring-4 !ring-red-100 @enderror">
+                <button type="button" @click="show = !show" class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-palm-900/60 transition hover:bg-sand-100 hover:text-palm-900" :aria-label="show ? 'Sembunyikan password' : 'Tampilkan password'">
+                    <svg x-show="!show" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z"/></svg>
+                    <svg x-show="show" x-cloak class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.1A10 10 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.2M6.6 6.6A17 17 0 002 12s3.6 7 10 7c1.7 0 3.2-.4 4.6-1"/></svg>
+                </button>
+            </div>
+            @error('password')<p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>@enderror
+        </div>
+
+        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-palm-900/80">
+            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded accent-palm-800" @checked(old('remember'))>
+            Ingat saya
+        </label>
+
+        <div class="pt-2">
+            <button type="submit" :disabled="busy" class="auth-btn">
+                <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                <span x-text="busy ? 'Memproses...' : 'Masuk'">Masuk</span>
+            </button>
+        </div>
+    </form>
+    </div>
+</div>
 
 @endsection

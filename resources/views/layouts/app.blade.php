@@ -1,38 +1,31 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Bali Villa - Pesan Villa Impian Anda')</title>
-    
-    <!-- Tailwind CSS dari CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Alpine JS -->
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
-    <style>
-        @layer components {
-            .btn-primary {
-                @apply px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition;
-            }
-            
-            .btn-secondary {
-                @apply px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition;
-            }
-        }
-    </style>
+    @include('layouts._head')
+    @include('layouts._page-transition')
+    @include('layouts._motion')
 </head>
-<body class="bg-white text-gray-900">
+<body class="bg-sand-50 font-sans text-palm-950 antialiased">
     <!-- Navbar -->
     @include('components.navbar')
 
     <!-- Main Content -->
     <main>
         @yield('content')
+        {{-- Penanda akhir konten untuk transisi halaman (lihat layouts/_page-transition) --}}
+        <div id="akhir-konten"></div>
     </main>
 
     <!-- Footer -->
     @include('components.footer')
+
+    @include('layouts._flash')
+
+    {{-- Mulai animasi (layouts/_motion) begitu seluruh konten terbaca, tanpa menunggu Alpine dari CDN --}}
+    <script>window.bvMotionStart && window.bvMotionStart();</script>
 </body>
 </html>
