@@ -13,6 +13,9 @@
     - data-intro[="mist"]  animasi masuk saat halaman dibuka; jedanya lewat style="--intro: 200ms".
     - data-kenburns[="soft"]  foto besar perlahan mengecilkan zoom setelah termuat.
     - data-parallax  foto latar bergerak lebih lambat dari halaman (browser dengan scroll-driven animation).
+    - data-read  paragraf besar yang "terbaca" saat discroll: tiap <span> anaknya (satu kata) berubah dari pudar
+      ke penuh mengikuti posisinya di layar, sehingga teks menyala baris demi baris. Hanya browser dengan
+      scroll-driven animation; di browser lain dan saat dicetak teksnya langsung penuh.
     - data-drift  cahaya latar yang melayang terus; hanya bergerak selama terlihat di layar.
     - data-slide-up, data-check-draw, data-ping, data-shine: efek kecil, lihat CSS di bawah.
     - window.bvAnimate(el, 'bump' | 'pop' | 'star', jeda)  animasi singkat yang dipicu skrip halaman.
@@ -158,6 +161,19 @@
         }
     }
 
+    /* Teks terbaca saat discroll. Kata yang sudah melewati sekitar 60% tinggi layar dari bawah tampil penuh,
+       jadi teks di separuh atas layar selalu terbaca; kata yang sudah terlewat juga penuh (fill both). */
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            html[data-motion] [data-read] > span {
+                display: inline-block;
+                animation: bv-read linear both;
+                animation-timeline: view();
+                animation-range: cover 5% cover 38%;
+            }
+        }
+    }
+
     /* Navbar setelah halaman discroll */
     [data-site-header][data-scrolled] {
         background-color: rgb(251 249 245 / .94);
@@ -167,6 +183,7 @@
     @media print {
         html[data-motion] [data-reveal],
         html[data-motion] [data-reveal] [data-bar] { opacity: 1 !important; transform: none !important; filter: none !important; }
+        html[data-motion] [data-read] > span { animation: none !important; opacity: 1 !important; }
     }
 
     @keyframes bv-rise { from { opacity: 0; transform: translateY(24px); } }
@@ -186,6 +203,7 @@
     @keyframes bv-draw { to { stroke-dashoffset: 0; } }
     @keyframes bv-ping { from { opacity: .45; transform: scale(1); } to { opacity: 0; transform: scale(2); } }
     @keyframes bv-sweep { to { transform: translateX(101%); } }
+    @keyframes bv-read { from { opacity: .2; } }
 </style>
 
 <script>

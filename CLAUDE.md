@@ -38,7 +38,9 @@ The villa list (`VillaController::index`, `pages/villas`) only accepts the filte
 
 `users` rows with role `customer` are legacy accounts. The admin "Pengguna" pages list only accounts, so guest bookings don't appear there. When an admin changes a booking to `confirmed`, `AdminController::bookingUpdateStatus` emails the guest (`App\Mail\BookingConfirmed`, view `emails/booking-confirmed`) and the guest booking page shows a banner. It is sent synchronously (no queue worker is needed) and a mail failure does not undo the status change. With `MAIL_MAILER=log` nothing is delivered. No other email is sent.
 
-Several admin views run their own queries (e.g. the layout's unread-message badge, the booking status summary), and so does the home page, whose closure route passes it no data. Check the view as well as the controller.
+Several admin views run their own queries (e.g. the layout's unread-message badge, the booking status summary), and so do the home and about pages, whose closure routes pass them no data. Check the view as well as the controller.
+
+The about page (`pages/about`) shows only real numbers: active villas, areas, the average of all reviews and the cheapest nightly price, each hidden when there is no data. Its area cards group active villas by location without ", Bali", and only Ubud, Seminyak and Kuta have a photo and description (the `$areaInfo` map in that view). Other areas are listed as text links below the cards.
 
 ### Frontend
 
@@ -52,7 +54,7 @@ The `app`, `admin` and `auth` layouts all include [layouts/_head.blade.php](reso
 - Admin tables collapse into cards on mobile through `table-stack` plus `data-label` / `data-head` / `data-actions` on cells.
 - The admin sidebar is the `$nav` array in `layouts/admin.blade.php`.
 - `layouts.app` includes `layouts/_page-transition` (cross-page View Transitions). It depends on `data-villa-photo="{id}"` (unique per page), the URLs `/`, `/villas` and `/villa/{id}`, and the `#akhir-konten` element after the page content.
-- `layouts.app` also includes `layouts/_motion` (in-page animations, started by `bvMotionStart()` at the end of `<body>`), driven by data attributes listed at the top of that file (`data-reveal`, `data-intro`, `data-count`, `data-kenburns`, `data-parallax`, ...); scripts trigger short effects with `window.bvAnimate(el, name)`. Hidden states apply only while `<html>` has the `data-motion` attribute, which its script sets, and nothing animates under `prefers-reduced-motion`. Don't put `data-reveal` on an `<img>`, on an element with its own transform or opacity classes, or on a wrapper of a `position: fixed` element. Admin and auth pages don't load it.
+- `layouts.app` also includes `layouts/_motion` (in-page animations, started by `bvMotionStart()` at the end of `<body>`), driven by data attributes listed at the top of that file (`data-reveal`, `data-intro`, `data-count`, `data-kenburns`, `data-parallax`, `data-read`, ...); scripts trigger short effects with `window.bvAnimate(el, name)`. Hidden states apply only while `<html>` has the `data-motion` attribute, which its script sets, and nothing animates under `prefers-reduced-motion`. Don't put `data-reveal` on an `<img>`, on an element with its own transform or opacity classes, or on a wrapper of a `position: fixed` element. Admin and auth pages don't load it.
 - The Tailwind Play CDN watches every `class` change in the page: each one rescans the whole document, and an unseen class name triggers a full CSS rebuild. So scripts and Alpine bindings that change often (animation state, hover, per-frame text) should toggle `data-*` attributes styled with `data-[...]:` variants, and update text through the text node rather than `textContent`.
 - The editor's Tailwind extension suggests v4 class names (`h-18`, `py-2.5!`, `shrink-0`); the pages run Tailwind v3 from the Play CDN, so ignore those suggestions.
 
