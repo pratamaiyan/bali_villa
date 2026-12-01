@@ -103,6 +103,51 @@ class Villa extends Model
     }
 
     /**
+     * Foto dan ciri khas kawasan yang dikenal, kunci = nama kawasan huruf kecil:
+     * [ID foto Unsplash, teks alt, deskripsi singkat]. Kawasan lain tetap ditampilkan, tanpa foto.
+     */
+    public const AREA_INFO = [
+        'ubud' => ['1555400038-63f5ba517a47', 'Sawah berundak Tegallalang di utara Ubud', 'Sawah berundak, hutan, dan pusat seni Bali. Udaranya lebih sejuk daripada di pesisir.'],
+        'seminyak' => ['1554445525-07d0b1819efa', 'Matahari terbenam di Pantai Seminyak', 'Pantai untuk menikmati matahari terbenam, dengan restoran dan butik di sekitarnya.'],
+        'kuta' => ['1491203856790-e013e361c22d', 'Peselancar membawa papan di Pantai Kuta', 'Ombak yang ramah untuk belajar selancar, dan dekat dengan bandara.'],
+    ];
+
+    /**
+     * Kawasan dari villa aktif, urut dari yang villanya terbanyak lalu nama. Kawasan = lokasi tanpa
+     * ", Bali" ("Ubud, Bali" -> "Ubud"); lokasi yang ditulis sedikit berbeda digabung.
+     * Kunci = nama kawasan huruf kecil; isi: name, locations (penulisan aslinya), total, url.
+     *
+     * @return array<string, array{name: string, locations: list<string>, total: int, url: string}>
+     */
+    public static function areas(): array
+    {
+        $totals = static::where('is_active', true)->whereNotNull('location')->where('location', '!=', '')
+            ->groupBy('location')->selectRaw('location, count(*) as total')->pluck('total', 'location');
+
+        $areas = [];
+        foreach ($totals as $location => $total) {
+            $location = (string) $location;
+            $name = preg_replace('/,\s*Bali$/i', '', trim($location)) ?: trim($location);
+            $key = mb_strtolower($name);
+            $areas[$key] ??= ['name' => $name, 'locations' => [], 'total' => 0];
+            $areas[$key]['locations'][] = $location;
+            $areas[$key]['total'] += (int) $total;
+        }
+        uasort($areas, fn ($a, $b) => [$b['total'], $a['name']] <=> [$a['total'], $b['name']]);
+
+        foreach ($areas as &$area) {
+            // Satu lokasi: tautan ke filter lokasinya. Beberapa penulisan (atau ada spasi di tepinya, yang
+            // dibuang oleh filter di /villas): lewat pencarian nama kawasan.
+            $single = count($area['locations']) === 1 && $area['locations'][0] === trim($area['locations'][0]);
+            $area['url'] = $single
+                ? route('villas.index', ['lokasi' => $area['locations'][0]])
+                : route('villas.index', ['search' => $area['name']]);
+        }
+
+        return $areas;
+    }
+
+    /**
      * Get the bookings for the villa.
      */
     public function bookings()

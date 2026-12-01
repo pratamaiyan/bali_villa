@@ -1,16 +1,13 @@
-<footer class="mt-24 bg-palm-950 text-sand-100">
+{{-- Halaman yang diakhiri pita berwarna penuh (mis. Kontak) memberi @section('footer-flush') agar footer menempel tanpa jarak --}}
+<footer @class(['bg-palm-950 text-sand-100', 'mt-24' => ! \Illuminate\Support\Facades\View::hasSection('footer-flush')])>
     <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 
         <div class="grid grid-cols-1 gap-12 md:grid-cols-12">
 
             <!-- About -->
             <div class="md:col-span-5" data-reveal>
-                <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-sand-100 text-palm-900">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/></svg>
-                    </span>
-                    <span class="font-display text-2xl font-semibold">Bali Villa</span>
-                </a>
+                {{-- Wordmark yang sama dengan navbar --}}
+                <a href="{{ url('/') }}" class="font-display text-2xl font-semibold uppercase tracking-[0.22em] text-sand-50">Bali Villa</a>
                 <p class="mt-5 max-w-sm text-sm leading-relaxed text-sand-200/70">
                     Platform terpercaya untuk menemukan dan memesan villa terbaik di Bali, dengan harga yang jujur dan pelayanan yang hangat.
                 </p>
@@ -34,7 +31,7 @@
                 <ul class="space-y-0.5 text-sm text-sand-200/70">
                     <li><a href="#" class="inline-block py-1.5 transition hover:text-white">Syarat &amp; Ketentuan</a></li>
                     <li><a href="#" class="inline-block py-1.5 transition hover:text-white">Kebijakan Privasi</a></li>
-                    <li><a href="#" class="inline-block py-1.5 transition hover:text-white">FAQ</a></li>
+                    <li><a href="{{ url('/contact') }}#faq" class="inline-block py-1.5 transition hover:text-white">FAQ</a></li>
                     <li><a href="#" class="inline-block py-1.5 transition hover:text-white">Blog</a></li>
                 </ul>
             </div>

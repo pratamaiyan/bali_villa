@@ -10,38 +10,13 @@
     $activeVillas = \App\Models\Villa::where('is_active', true);
     $villaCount = (clone $activeVillas)->count();
     $minPrice = (clone $activeVillas)->min('price_per_night');
-    $locationTotals = (clone $activeVillas)->whereNotNull('location')->where('location', '!=', '')
-        ->groupBy('location')->selectRaw('location, count(*) as total')->pluck('total', 'location');
     $reviewCount = \App\Models\Review::count();
     $reviewAverage = $reviewCount > 0 ? (float) \App\Models\Review::avg('rating') : null;
 
-    // Kawasan = lokasi tanpa ", Bali" ("Ubud, Bali" -> "Ubud"); lokasi yang ditulis sedikit berbeda digabung
-    $areas = [];
-    foreach ($locationTotals as $location => $total) {
-        $location = (string) $location;
-        $name = preg_replace('/,\s*Bali$/i', '', trim($location)) ?: trim($location);
-        $key = mb_strtolower($name);
-        $areas[$key] ??= ['name' => $name, 'locations' => [], 'total' => 0];
-        $areas[$key]['locations'][] = $location;
-        $areas[$key]['total'] += (int) $total;
-    }
-    uasort($areas, fn ($a, $b) => [$b['total'], $a['name']] <=> [$a['total'], $b['name']]);
-    foreach ($areas as &$area) {
-        // Satu lokasi: tautan ke filter lokasinya. Beberapa penulisan (atau ada spasi di tepinya, yang
-        // dibuang oleh filter di /villas): lewat pencarian nama kawasan.
-        $single = count($area['locations']) === 1 && $area['locations'][0] === trim($area['locations'][0]);
-        $area['url'] = $single
-            ? route('villas.index', ['lokasi' => $area['locations'][0]])
-            : route('villas.index', ['search' => $area['name']]);
-    }
-    unset($area);
-
-    // Foto dan ciri khas kawasan. Kawasan lain tetap disebut di bawah kartu, tanpa foto.
-    $areaInfo = [
-        'ubud' => ['1555400038-63f5ba517a47', 'Sawah berundak Tegallalang di utara Ubud', 'Sawah berundak, hutan, dan pusat seni Bali. Udaranya lebih sejuk daripada di pesisir.'],
-        'seminyak' => ['1554445525-07d0b1819efa', 'Matahari terbenam di Pantai Seminyak', 'Pantai untuk menikmati matahari terbenam, dengan restoran dan butik di sekitarnya.'],
-        'kuta' => ['1491203856790-e013e361c22d', 'Peselancar membawa papan di Pantai Kuta', 'Ombak yang ramah untuk belajar selancar, dan dekat dengan bandara.'],
-    ];
+    // Kawasan dari villa aktif (Villa::areas()); hanya kawasan di Villa::AREA_INFO yang berfoto,
+    // kawasan lain disebut di bawah kartu.
+    $areas = \App\Models\Villa::areas();
+    $areaInfo = \App\Models\Villa::AREA_INFO;
     $areaCards = array_intersect_key($areas, $areaInfo);
     $otherAreas = array_diff_key($areas, $areaInfo);
 
@@ -94,7 +69,7 @@
 <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-20">
     <div class="grid gap-10 lg:grid-cols-12 lg:items-end">
         <div class="lg:col-span-7">
-            <p class="eyebrow" data-intro style="--intro: 60ms">Tentang Bali Villa</p>
+            <p class="kicker" data-intro style="--intro: 60ms">Tentang Bali Villa</p>
             <h1 class="mt-5 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-palm-950 sm:text-6xl lg:text-7xl">
                 @foreach($headline as [$word, $italic])
                     <span @class(['hero-word', 'italic text-clay-600' => $italic]) data-intro="mist" style="--intro: {{ 140 + $loop->index * 55 }}ms">{{ $word }}</span>
@@ -130,7 +105,7 @@
 <!-- Kisah dan angka -->
 <section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
     <div class="grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <p class="eyebrow lg:col-span-3 lg:pt-4" data-reveal>Kisah kami</p>
+        <p class="kicker lg:col-span-3 lg:pt-4" data-reveal>Kisah kami</p>
         <div class="lg:col-span-9">
             {{-- Tiap kata menebal saat discroll (data-read, lihat layouts/_motion) --}}
             {{-- sm:leading ditulis ulang: sm:text-4xl membawa line-height sendiri yang menimpa leading dasar --}}
@@ -207,7 +182,7 @@
     <div class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
         <div class="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
-                <p class="eyebrow" data-reveal>Kawasan</p>
+                <p class="kicker" data-reveal>Kawasan</p>
                 <h2 class="mt-3 font-display text-4xl font-semibold tracking-tight text-palm-900 sm:text-5xl" data-reveal="mist">Di mana villa kami berada</h2>
             </div>
             <p class="max-w-sm text-palm-900/70 md:text-right" data-reveal>Setiap kawasan punya suasananya sendiri. Pilih yang paling cocok dengan rencana Anda.</p>
@@ -246,7 +221,7 @@
     <div class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-28">
         <div class="grid gap-14 lg:grid-cols-12 lg:gap-12">
             <div class="lg:col-span-4">
-                <p class="eyebrow !text-clay-300" data-reveal>Cara kerja</p>
+                <p class="kicker !text-palm-300" data-reveal>Cara kerja</p>
                 <h2 class="mt-4 font-display text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl" data-reveal="mist">Empat langkah, tanpa akun dan tanpa kejutan.</h2>
                 <a href="{{ route('booking.lookup') }}" class="group mt-8 inline-flex items-center gap-2 py-1 text-sm font-semibold text-clay-300 transition hover:text-clay-200" data-reveal="fade">
                     Sudah memesan? Cek pesanan Anda {!! $arrow !!}
@@ -269,7 +244,7 @@
 <section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
     <div class="grid gap-12 lg:grid-cols-12">
         <div class="lg:col-span-4">
-            <p class="eyebrow" data-reveal>Tim kami</p>
+            <p class="kicker" data-reveal>Tim kami</p>
             <h2 class="mt-4 font-display text-4xl font-semibold tracking-tight text-palm-900 sm:text-5xl" data-reveal="mist">Orang-orang di balik Bali Villa</h2>
             <p class="mt-5 max-w-sm leading-relaxed text-palm-900/70" data-reveal>Tim kecil yang bekerja dari kantor kami di Ubud.</p>
         </div>
@@ -301,8 +276,8 @@
             <h2 class="font-display text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">Siap menemukan villa impian Anda?</h2>
             <p class="mt-5 leading-relaxed text-sand-100/80">Lihat villa yang tersedia, atau tanyakan dulu kepada kami bila masih ragu.</p>
             <div class="mt-9 flex flex-wrap gap-3">
-                <a href="{{ route('villas.index') }}" class="btn-clay">Jelajahi villa</a>
-                <a href="{{ url('/contact') }}" class="inline-flex items-center justify-center rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">Hubungi kami</a>
+                <a href="{{ route('villas.index') }}" class="btn-paper">Jelajahi villa</a>
+                <a href="{{ url('/contact') }}" class="inline-flex items-center justify-center rounded-card border border-white/40 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10">Hubungi kami</a>
             </div>
         </div>
     </div>

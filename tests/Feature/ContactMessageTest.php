@@ -19,7 +19,6 @@ class ContactMessageTest extends TestCase
             'phone' => '+62 812-0000-1111',
             'subject' => 'booking',
             'message' => 'Apakah villa tersedia untuk akhir pekan ini?',
-            'agree' => '1',
         ], $overrides);
     }
 
@@ -35,7 +34,7 @@ class ContactMessageTest extends TestCase
     {
         $this->post('/contact', $this->payload())
             ->assertRedirect(route('contact').'#kirim-pesan')
-            ->assertSessionHas('success');
+            ->assertSessionHas('contact_sent', ['name' => 'Budi Santoso', 'email' => 'budi@example.com']);
 
         $this->assertDatabaseHas('contact_messages', [
             'email' => 'budi@example.com',
@@ -56,8 +55,8 @@ class ContactMessageTest extends TestCase
 
     public function test_validation_rejects_bad_input(): void
     {
-        $this->post('/contact', $this->payload(['email' => 'bukan-email', 'subject' => 'hack', 'message' => 'pendek', 'agree' => null]))
-            ->assertSessionHasErrors(['email', 'subject', 'message', 'agree']);
+        $this->post('/contact', $this->payload(['email' => 'bukan-email', 'subject' => 'hack', 'message' => 'pendek']))
+            ->assertSessionHasErrors(['email', 'subject', 'message']);
 
         $this->assertDatabaseCount('contact_messages', 0);
     }

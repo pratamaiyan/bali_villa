@@ -22,7 +22,7 @@ Route::get('/contact', function () {
 })->name('contact');
 
 Route::post('/contact', [ContactController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,contact')
     ->name('contact.store');
 
 // Villa (terbuka untuk semua orang)

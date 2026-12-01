@@ -171,6 +171,18 @@ class GuestBookingTest extends TestCase
         $this->post(route('booking.lookup.submit'), $data)->assertTooManyRequests();
     }
 
+    public function test_booking_page_writes_dates_in_indonesian(): void
+    {
+        // Locale aplikasi "en"; halaman tamu tetap memakai nama hari dan bulan Indonesia
+        $booking = $this->booking(['check_in_date' => '2026-12-20', 'check_out_date' => '2026-12-23', 'number_of_nights' => 3]);
+        $this->open($booking);
+
+        $this->get(route('booking.show', $booking))->assertOk()
+            ->assertSee('20 Des 2026')->assertSee('Minggu')
+            ->assertSee('23 Des 2026')->assertSee('Rabu')
+            ->assertDontSee('Sunday')->assertDontSee('Dec 2026');
+    }
+
     public function test_guest_can_cancel_booking(): void
     {
         $booking = $this->booking();

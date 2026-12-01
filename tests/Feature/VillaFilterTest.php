@@ -16,11 +16,11 @@ class VillaFilterTest extends TestCase
         return trim(preg_replace('/\s+/u', ' ', strip_tags($html)));
     }
 
-    /** Markup <article> villa dengan nama tertentu di daftar hasil. */
+    /** Markup <article> villa dengan nama tertentu di daftar hasil (nama ada di tautan di dalam <h3>). */
     private function article(string $html, string $name): string
     {
         foreach (explode('<article', $html) as $chunk) {
-            if (str_contains($chunk, '>'.$name.'</h3>')) {
+            if (preg_match('/>'.preg_quote($name, '/').'<\/(a|h3)>/', $chunk)) {
                 return substr($chunk, 0, strpos($chunk, '</article>'));
             }
         }
@@ -223,7 +223,7 @@ class VillaFilterTest extends TestCase
 
         $html = $this->get(route('villas.index'))->assertOk()->getContent();
 
-        // Label di pojok foto kartu
+        // Keterangan rating di bawah nama villa pada kartu
         $new = $this->text($this->article($html, 'Villa Baru'));
         $this->assertStringContainsString('Belum ada ulasan', $new);
         $this->assertDoesNotMatchRegularExpression('/\b0[,.]0\b|Rating/', $new);

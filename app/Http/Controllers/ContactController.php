@@ -19,7 +19,6 @@ class ContactController extends Controller
             'phone' => 'nullable|string|max:30',
             'subject' => ['required', Rule::in(array_keys(ContactMessage::SUBJECTS))],
             'message' => 'required|string|min:10|max:3000',
-            'agree' => 'accepted',
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -29,7 +28,6 @@ class ContactController extends Controller
             'message.required' => 'Pesan wajib diisi.',
             'message.min' => 'Pesan minimal 10 karakter.',
             'message.max' => 'Pesan maksimal 3000 karakter.',
-            'agree.accepted' => 'Anda harus menyetujui kebijakan privasi.',
         ]);
 
         ContactMessage::create([
@@ -41,7 +39,8 @@ class ContactController extends Controller
             'message' => $validated['message'],
         ]);
 
+        // Halaman kontak menampilkan konfirmasi di tempat form (bukan toast), lengkap dengan alamat balasannya
         return redirect()->to(route('contact').'#kirim-pesan')
-            ->with('success', 'Pesan Anda berhasil dikirim. Kami akan membalas dalam 24 jam.');
+            ->with('contact_sent', ['name' => $validated['name'], 'email' => $validated['email']]);
     }
 }

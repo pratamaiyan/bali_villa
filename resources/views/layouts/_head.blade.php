@@ -1,7 +1,7 @@
 <!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 
 <!-- Tailwind CSS dari CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
@@ -11,7 +11,7 @@
             extend: {
                 fontFamily: {
                     sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    display: ['"Playfair Display"', 'ui-serif', 'Georgia', 'serif'],
+                    display: ['"Cormorant Garamond"', 'ui-serif', 'Georgia', 'serif'],
                 },
                 colors: {
                     palm: {
@@ -81,6 +81,30 @@
             @apply text-xs font-bold uppercase tracking-[0.2em] text-clay-600;
         }
 
+        /* Halaman tamu (gaya mockup ARUNA): tombol dan kolom bersudut 3px tanpa bayangan, label kecil berhuruf
+           kapital. Kelas di atas (btn-solid, field, card, eyebrow) tetap untuk admin. */
+        .btn-ink {
+            @apply inline-flex items-center justify-center gap-2.5 rounded-card bg-palm-900 px-6 py-3.5 text-sm font-semibold text-sand-50 transition hover:bg-palm-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-palm-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60;
+        }
+        .btn-paper {
+            @apply inline-flex items-center justify-center gap-2.5 rounded-card bg-sand-50 px-6 py-3.5 text-sm font-semibold text-palm-950 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sand-50 focus-visible:ring-offset-2 focus-visible:ring-offset-palm-950;
+        }
+        .btn-line {
+            @apply inline-flex items-center justify-center gap-2.5 rounded-card border border-palm-900/20 px-6 py-3.5 text-sm font-semibold text-palm-950 transition hover:border-palm-900 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-palm-500 focus-visible:ring-offset-2;
+        }
+        .btn-line-danger {
+            @apply inline-flex items-center justify-center gap-2.5 rounded-card border border-red-200 px-6 py-3.5 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2;
+        }
+        .input {
+            @apply w-full rounded-card border border-palm-900/15 bg-white px-4 py-3 text-sm text-palm-950 placeholder-palm-900/35 transition focus:border-palm-700 focus:outline-none focus:ring-4 focus:ring-palm-500/10;
+        }
+        .input-label {
+            @apply mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-palm-900/60;
+        }
+        .kicker {
+            @apply text-[11px] font-semibold uppercase tracking-[0.24em] text-palm-900/55;
+        }
+
         /* Varian ringkas untuk halaman masuk */
         .auth-label {
             @apply mb-1.5 block text-[13px] font-semibold text-palm-950/80;
@@ -95,7 +119,7 @@
 </style>
 <style>
     [x-cloak]{display:none !important}
-    /* Angka bawaan Playfair Display naik-turun; samakan tingginya agar harga dan statistik mudah dibaca */
+    /* Angka bawaan huruf judul bisa naik-turun (old-style); samakan tingginya agar harga dan statistik mudah dibaca */
     .font-display{font-variant-numeric:lining-nums}
     /* Cegah elemen absolute (mis. sr-only di <th>) lolos dari pembungkus overflow-x-auto dan melebarkan halaman */
     table{position:relative}
