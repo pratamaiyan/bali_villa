@@ -26,7 +26,7 @@ class AboutPageTest extends TestCase
     {
         return str_contains(preg_replace('/>\s+</', '><', $html),
             '<span data-count aria-hidden="true">'.$value.'</span><span class="sr-only">'.$value.'</span></span>'
-            .'<span class="mt-2 block text-sm text-palm-900/60">'.$note.'</span>');
+            .'<span class="block text-sm text-palm-900/60">'.$note.'</span>');
     }
 
     private function villa(array $overrides = []): Villa

@@ -4,6 +4,7 @@
 
 @section('content')
 
+{{-- Gaya beranda branch landing-baru: banner foto membulat, kartu angka, judul Manrope tipis-tebal, tombol kapsul --}}
 @php
     // Route /about tidak mengirim data; angka di halaman ini dihitung dari villa aktif dan ulasan,
     // jadi selalu sama dengan katalog di /villas.
@@ -28,10 +29,9 @@
         default => $names->count().' kawasan di Bali',
     };
 
-    $unsplash = fn (string $id, int $width) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w={$width}&q=60";
-    $srcset = fn (string $id, array $widths) => collect($widths)->map(fn ($w) => $unsplash($id, $w)." {$w}w")->join(', ');
+    $u = fn (string $id, int $w, ?int $h = null) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w={$w}&q=60".($h ? "&h={$h}" : '');
 
-    $headline = [['Kami', false], ['mengenal', false], ['setiap', true], ['villa', true], ['yang', false], ['kami', false], ['tawarkan.', false]];
+    $headline = 'Kami mengenal setiap villa yang kami tawarkan.';
     $story = 'Bali Villa lahir pada 2018 dari satu keyakinan: liburan yang tenang dimulai dari pemesanan yang tenang. Karena itu kami tidak menyembunyikan biaya, tidak mewajibkan akun, dan tidak menampilkan villa yang belum kami lihat sendiri.';
 
     $steps = [
@@ -61,223 +61,207 @@
         };
     }
 
-    $statCount =($villaCount > 0 ? 1 : 0) + ($areas ? 1 : 0) + ($reviewAverage !== null ? 1 : 0) + ($minPrice !== null ? 1 : 0);
-    $arrow = '<svg class="h-4 w-4 transition duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>';
+    $statCount = ($villaCount > 0 ? 1 : 0) + ($areas ? 1 : 0) + ($reviewAverage !== null ? 1 : 0) + ($minPrice !== null ? 1 : 0);
+    $heading = 'text-3xl font-light tracking-tight text-palm-950 sm:text-4xl';
+    $card = 'flex items-center gap-4 rounded-[20px] border border-sand-200 bg-white p-3 pr-5';
+    $tile = 'flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl sm:w-24';
+    $star = 'M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 00.95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 00-.36 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 00-1.18 0l-2.8 2.03c-.78.57-1.84-.2-1.54-1.12l1.07-3.29a1 1 0 00-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 00.95-.69l1.07-3.29z';
+    $upRight = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></svg>';
 @endphp
 
-<!-- Pembuka -->
-<section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-20">
-    <div class="grid gap-10 lg:grid-cols-12 lg:items-end">
-        <div class="lg:col-span-7">
-            <p class="kicker" data-intro style="--intro: 60ms">Tentang Bali Villa</p>
-            <h1 class="mt-5 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-palm-950 sm:text-6xl lg:text-7xl">
-                @foreach($headline as [$word, $italic])
-                    <span @class(['hero-word', 'italic text-clay-600' => $italic]) data-intro="mist" style="--intro: {{ 140 + $loop->index * 55 }}ms">{{ $word }}</span>
+<!-- Pembuka: banner foto seperti beranda -->
+<section class="px-4 pt-6 sm:px-6 lg:px-8">
+    <div class="relative isolate mx-auto flex min-h-[30rem] max-w-7xl items-end overflow-hidden rounded-[28px] bg-palm-900 lg:min-h-[34rem]">
+        <img src="{{ $u('1615880484746-a134be9a6ecf', 1600, 900) }}"
+             srcset="{{ $u('1615880484746-a134be9a6ecf', 800, 900) }} 800w, {{ $u('1615880484746-a134be9a6ecf', 1600, 900) }} 1600w, {{ $u('1615880484746-a134be9a6ecf', 2000, 1100) }} 2000w"
+             sizes="(min-width: 1280px) 1216px, 100vw" alt="Teras kayu sebuah villa yang menghadap hutan saat matahari terbit"
+             class="absolute inset-0 -z-10 h-full w-full object-cover" fetchpriority="high" data-kenburns="soft">
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-palm-950/85 via-palm-950/35 to-palm-950/5"></div>
+
+        <div class="w-full max-w-3xl px-6 pb-10 pt-24 sm:px-10 sm:pb-12">
+            <p class="text-sm text-sand-100/85" data-intro style="--intro: 60ms">Tentang Bali Villa</p>
+            <h1 class="mt-3 text-3xl font-bold uppercase leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
+                @foreach(explode(' ', $headline) as $word)
+                    <span class="hero-word" data-intro="mist" style="--intro: {{ 140 + $loop->index * 55 }}ms">{{ $word }}</span>
                 @endforeach
             </h1>
-        </div>
-        <div class="lg:col-span-5 lg:pb-2">
-            <p class="text-lg leading-relaxed text-palm-900/75" data-intro style="--intro: 560ms">
+            <p class="mt-5 max-w-xl leading-relaxed text-sand-100/85" data-intro style="--intro: 560ms">
                 Sejak 2018 kami memilih sendiri villa privat di {{ $areaPhrase }}, lalu membuat cara memesannya sesederhana mungkin: tanpa akun, dengan total biaya yang terlihat sebelum Anda memesan.
             </p>
-            <dl class="mt-8 grid grid-cols-2 gap-6 border-t border-palm-900/15 pt-6" data-intro style="--intro: 680ms">
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Berdiri</dt>
-                    <dd class="mt-1 font-display text-2xl font-semibold text-palm-950">2018</dd>
+            <dl class="mt-7 flex flex-wrap gap-2" data-intro style="--intro: 680ms">
+                <div class="flex items-center gap-1.5 rounded-full bg-white/85 px-4 py-1.5 text-xs text-palm-950 backdrop-blur">
+                    <dt class="text-palm-900/60">Berdiri</dt><dd class="font-semibold">2018</dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Kantor</dt>
-                    <dd class="mt-1 font-display text-2xl font-semibold text-palm-950">Ubud, Bali</dd>
+                <div class="flex items-center gap-1.5 rounded-full bg-white/85 px-4 py-1.5 text-xs text-palm-950 backdrop-blur">
+                    <dt class="text-palm-900/60">Kantor</dt><dd class="font-semibold">Ubud, Bali</dd>
                 </div>
             </dl>
         </div>
     </div>
-
-    <figure class="mt-12 overflow-hidden rounded-card bg-sand-200 lg:mt-16" data-intro style="--intro: 380ms">
-        <img src="{{ $unsplash('1615880484746-a134be9a6ecf', 2000) }}"
-             srcset="{{ $srcset('1615880484746-a134be9a6ecf', [800, 1200, 1600, 2000]) }}"
-             sizes="(min-width: 1280px) 1216px, 100vw"
-             alt="Teras kayu sebuah villa yang menghadap hutan saat matahari terbit"
-             class="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:aspect-[21/9]" data-kenburns="soft">
-    </figure>
 </section>
 
-<!-- Kisah dan angka -->
-<section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
-    <div class="grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <p class="kicker lg:col-span-3 lg:pt-4" data-reveal>Kisah kami</p>
-        <div class="lg:col-span-9">
-            {{-- Tiap kata menebal saat discroll (data-read, lihat layouts/_motion) --}}
-            {{-- sm:leading ditulis ulang: sm:text-4xl membawa line-height sendiri yang menimpa leading dasar --}}
-            <p class="font-display text-3xl font-medium leading-[1.3] tracking-tight text-palm-950 sm:text-4xl sm:leading-[1.3] lg:text-[2.75rem]" data-read>
-                @foreach(explode(' ', $story) as $word)
-                    <span>{{ $word }}</span>
-                @endforeach
-            </p>
-            <div class="mt-12 grid gap-6 leading-relaxed text-palm-900/75 md:grid-cols-2 md:gap-10" data-reveal>
-                <p>Kami memulai sebagai tim kecil dengan 10 villa. Sejak awal aturannya sama: villa baru masuk katalog setelah kami datangi dan nilai sendiri, dan informasi di halamannya harus sesuai dengan yang Anda temui saat tiba.</p>
-                <p>Katalog kami terus bertambah, tetapi misinya tetap sama: memastikan setiap tamu mendapatkan villa yang tepat, dengan layanan yang hangat dari pemesanan sampai check-out.</p>
+@if($statCount > 0)
+<!-- Angka asli dari database; pembaca layar hanya membaca nilai akhirnya -->
+<section class="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Bali Villa dalam angka">
+    <dl @class(['grid gap-4 md:grid-cols-2', 'lg:grid-cols-'.$statCount])>
+        @if($villaCount > 0)
+            <div class="{{ $card }}" data-reveal>
+                <span class="{{ $tile }}"><img src="{{ $u('1520250497591-112f2f40a3f4', 240, 200) }}" alt="" class="h-full w-full object-cover" loading="lazy"></span>
+                <div class="min-w-0">
+                    <dt class="text-xs text-palm-900/55">Villa di katalog</dt>
+                    <dd>
+                        <span class="block text-3xl font-semibold text-palm-950"><span data-count aria-hidden="true">{{ $villaCount }}</span><span class="sr-only">{{ $villaCount }}</span></span>
+                        <span class="block text-sm text-palm-900/60">siap dipesan sekarang</span>
+                    </dd>
+                </div>
             </div>
-        </div>
-    </div>
-
-    @if($statCount > 0)
-        {{-- Angka asli dari database; pembaca layar hanya membaca nilai akhirnya --}}
-        <dl @class(['mt-20 grid grid-cols-2 gap-x-6 gap-y-10 lg:gap-x-10', 'lg:grid-cols-'.$statCount])>
-            @if($villaCount > 0)
-                <div class="border-t border-palm-900/15 pt-5" data-reveal>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Villa di katalog</dt>
-                    <dd class="mt-3">
-                        <span class="block font-display text-4xl font-semibold text-palm-950 sm:text-5xl"><span data-count aria-hidden="true">{{ $villaCount }}</span><span class="sr-only">{{ $villaCount }}</span></span>
-                        <span class="mt-2 block text-sm text-palm-900/60">siap dipesan sekarang</span>
+        @endif
+        @if($areas)
+            <div class="{{ $card }}" data-reveal>
+                <span class="{{ $tile }}"><img src="{{ $u('1555400038-63f5ba517a47', 240, 200) }}" alt="" class="h-full w-full object-cover" loading="lazy"></span>
+                <div class="min-w-0">
+                    <dt class="text-xs text-palm-900/55">Kawasan</dt>
+                    <dd>
+                        <span class="block text-3xl font-semibold text-palm-950"><span data-count aria-hidden="true">{{ count($areas) }}</span><span class="sr-only">{{ count($areas) }}</span></span>
+                        <span class="block text-sm text-palm-900/60">{{ count($areas) <= 4 ? $names->join(', ') : 'di seluruh Bali' }}</span>
                     </dd>
                 </div>
-            @endif
-            @if($areas)
-                <div class="border-t border-palm-900/15 pt-5" data-reveal>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Kawasan</dt>
-                    <dd class="mt-3">
-                        <span class="block font-display text-4xl font-semibold text-palm-950 sm:text-5xl"><span data-count aria-hidden="true">{{ count($areas) }}</span><span class="sr-only">{{ count($areas) }}</span></span>
-                        <span class="mt-2 block text-sm text-palm-900/60">{{ count($areas) <= 4 ? $names->join(', ') : 'di seluruh Bali' }}</span>
+            </div>
+        @endif
+        @if($reviewAverage !== null)
+            <div class="{{ $card }}" data-reveal>
+                <span class="{{ $tile }} bg-clay-50"><svg class="h-9 w-9 text-clay-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg></span>
+                <div class="min-w-0">
+                    <dt class="text-xs text-palm-900/55">Rating rata-rata</dt>
+                    <dd>
+                        <span class="block text-3xl font-semibold text-palm-950">{{ number_format($reviewAverage, 1) }}</span>
+                        <span class="block text-sm text-palm-900/60">dari {{ $reviewCount }} ulasan tamu yang sudah menginap</span>
                     </dd>
                 </div>
-            @endif
-            @if($reviewAverage !== null)
-                <div class="border-t border-palm-900/15 pt-5" data-reveal>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Rating rata-rata</dt>
-                    <dd class="mt-3">
-                        <span class="flex items-center gap-2 font-display text-4xl font-semibold text-palm-950 sm:text-5xl">
-                            <svg class="h-7 w-7 text-clay-500 sm:h-8 sm:w-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 00.95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 00-.36 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 00-1.18 0l-2.8 2.03c-.78.57-1.84-.2-1.54-1.12l1.07-3.29a1 1 0 00-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 00.95-.69l1.07-3.29z"/></svg>
-                            {{ number_format($reviewAverage, 1) }}
-                        </span>
-                        <span class="mt-2 block text-sm text-palm-900/60">dari {{ $reviewCount }} ulasan tamu yang sudah menginap</span>
-                    </dd>
-                </div>
-            @endif
-            @if($minPrice !== null)
-                <div class="border-t border-palm-900/15 pt-5" data-reveal>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-palm-900/55">Harga mulai</dt>
-                    <dd class="mt-3">
-                        {{-- Di HP kolomnya sempit: harga ditulis ringkas ("400 rb") bila nilainya tetap persis.
-                             Harga lengkap boleh patah setelah "Rp" bila kolomnya tidak cukup. --}}
-                        <span class="block font-display text-4xl font-semibold text-palm-950 sm:text-5xl">
+            </div>
+        @endif
+        @if($minPrice !== null)
+            <div class="{{ $card }}" data-reveal>
+                <span class="{{ $tile }} bg-sand-100"><x-icon name="wallet" class="h-8 w-8" /></span>
+                <div class="min-w-0">
+                    <dt class="text-xs text-palm-900/55">Harga mulai</dt>
+                    <dd>
+                        {{-- Di HP kolomnya sempit: harga ditulis ringkas ("400 rb") bila nilainya tetap persis --}}
+                        <span class="block text-3xl font-semibold text-palm-950">
                             @if($compactPrice)
-                                <span class="whitespace-nowrap sm:hidden"><span class="text-2xl">Rp</span> {{ $compactPrice[0] }} <span class="text-2xl">{{ $compactPrice[1] }}</span></span>
-                                <span class="hidden sm:inline"><span class="text-3xl">Rp</span> {{ number_format((float) $minPrice, 0, ',', '.') }}</span>
+                                <span class="whitespace-nowrap sm:hidden"><span class="text-xl">Rp</span> {{ $compactPrice[0] }} <span class="text-xl">{{ $compactPrice[1] }}</span></span>
+                                <span class="hidden whitespace-nowrap text-2xl sm:inline">Rp {{ number_format((float) $minPrice, 0, ',', '.') }}</span>
                             @else
-                                <span class="text-2xl sm:text-3xl">Rp</span> {{ number_format((float) $minPrice, 0, ',', '.') }}
+                                <span class="text-2xl">Rp {{ number_format((float) $minPrice, 0, ',', '.') }}</span>
                             @endif
                         </span>
-                        <span class="mt-2 block text-sm text-palm-900/60">per villa per malam</span>
+                        <span class="block text-sm text-palm-900/60">per villa per malam</span>
                     </dd>
                 </div>
-            @endif
-        </dl>
-    @endif
+            </div>
+        @endif
+    </dl>
+</section>
+@endif
+
+<!-- Kisah -->
+<section class="mx-auto mt-24 max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+    <h2 class="{{ $heading }}" data-reveal="mist">Kisah <span class="font-semibold">kami</span></h2>
+    {{-- Tiap kata menebal saat discroll (data-read, lihat layouts/_motion) --}}
+    <p class="mt-8 text-2xl font-light leading-[1.45] tracking-tight text-palm-950 sm:text-3xl sm:leading-[1.45]" data-read>
+        @foreach(explode(' ', $story) as $word)
+            <span>{{ $word }}</span>
+        @endforeach
+    </p>
+    <div class="mt-12 grid gap-6 text-left text-[15px] leading-relaxed text-palm-900/70 md:grid-cols-2 md:gap-10" data-reveal>
+        <p>Kami memulai sebagai tim kecil dengan 10 villa. Sejak awal aturannya sama: villa baru masuk katalog setelah kami datangi dan nilai sendiri, dan informasi di halamannya harus sesuai dengan yang Anda temui saat tiba.</p>
+        <p>Katalog kami terus bertambah, tetapi misinya tetap sama: memastikan setiap tamu mendapatkan villa yang tepat, dengan layanan yang hangat dari pemesanan sampai check-out.</p>
+    </div>
 </section>
 
 <!-- Kawasan -->
 @if($areas)
-<section class="bg-sand-100">
-    <div class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-        <div class="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div>
-                <p class="kicker" data-reveal>Kawasan</p>
-                <h2 class="mt-3 font-display text-4xl font-semibold tracking-tight text-palm-900 sm:text-5xl" data-reveal="mist">Di mana villa kami berada</h2>
-            </div>
-            <p class="max-w-sm text-palm-900/70 md:text-right" data-reveal>Setiap kawasan punya suasananya sendiri. Pilih yang paling cocok dengan rencana Anda.</p>
+<section class="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <h2 class="{{ $heading }} text-center" data-reveal="mist">Di mana <span class="font-semibold">villa kami berada</span></h2>
+    <p class="mx-auto mt-3 max-w-md text-center text-sm text-palm-900/60" data-reveal>Setiap kawasan punya suasananya sendiri. Pilih yang paling cocok dengan rencana Anda.</p>
+
+    @if($areaCards)
+        <div @class(['mt-12 grid grid-cols-1 gap-4', 'md:grid-cols-'.count($areaCards)])>
+            @foreach($areaCards as $key => $area)
+                @php [$photo, $alt, $text] = $areaInfo[$key]; @endphp
+                <a href="{{ $area['url'] }}" class="group relative isolate flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-[20px] bg-palm-900 p-6 text-white md:min-h-[28rem]" data-reveal>
+                    <img src="{{ $u($photo, 900, 1100) }}" alt="{{ $alt }}" loading="lazy"
+                         class="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 -z-10 bg-gradient-to-t from-palm-950/85 via-palm-950/25 to-transparent"></div>
+                    <span class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-palm-950 transition group-hover:bg-white">{!! $upRight !!}</span>
+                    <span class="text-sm text-sand-100/85">{{ $area['total'] }} villa</span>
+                    <h3 class="mt-1 text-2xl font-semibold">{{ $area['name'] }}</h3>
+                    <p class="mt-2 max-w-xs text-sm leading-relaxed text-sand-100/85">{{ $text }}</p>
+                    <span class="mt-5 inline-flex w-fit items-center rounded-full bg-white/90 px-4 py-2 text-xs font-semibold text-palm-950">Lihat villa di {{ $area['name'] }}</span>
+                </a>
+            @endforeach
         </div>
+    @endif
 
-        @if($areaCards)
-            <div @class(['mt-12 grid grid-cols-1 gap-5', 'md:grid-cols-'.count($areaCards)])>
-                @foreach($areaCards as $key => $area)
-                    @php [$photo, $alt, $text] = $areaInfo[$key]; @endphp
-                    <a href="{{ $area['url'] }}" class="group relative isolate flex aspect-square flex-col justify-end overflow-hidden rounded-card bg-palm-900 p-6 text-white sm:aspect-[16/10] md:aspect-auto md:h-[30rem] lg:p-8" data-reveal>
-                        <img src="{{ $unsplash($photo, 900) }}" srcset="{{ $srcset($photo, [600, 900, 1200]) }}"
-                             sizes="(min-width: 768px) {{ intdiv(100, count($areaCards)) }}vw, 100vw" alt="{{ $alt }}"
-                             class="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 group-hover:scale-105">
-                        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-palm-950/90 via-palm-950/35 to-palm-950/0"></div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-sand-200">{{ $area['total'] }} villa</p>
-                        <h3 class="mt-2 font-display text-4xl font-semibold">{{ $area['name'] }}</h3>
-                        <p class="mt-3 max-w-xs text-sm leading-relaxed text-sand-100/85">{{ $text }}</p>
-                        <span class="mt-6 inline-flex items-center gap-2 text-sm font-semibold">Lihat villa di {{ $area['name'] }} {!! $arrow !!}</span>
-                    </a>
-                @endforeach
-            </div>
-        @endif
-
-        @if($otherAreas)
-            <p @class(['text-sm text-palm-900/70', $areaCards ? 'mt-8' : 'mt-10']) data-reveal>
-                {{ $areaCards ? 'Villa juga tersedia di' : 'Villa kami tersedia di' }}
-                {!! collect($otherAreas)->map(fn ($area) => '<a href="'.e($area['url']).'" class="font-semibold text-palm-800 underline-offset-4 hover:text-palm-950 hover:underline">'.e($area['name']).'</a> ('.$area['total'].' villa)')->join(', ', count($otherAreas) > 2 ? ', dan ' : ' dan ') !!}.
-            </p>
-        @endif
-    </div>
+    @if($otherAreas)
+        <p @class(['text-center text-sm text-palm-900/70', $areaCards ? 'mt-8' : 'mt-10']) data-reveal>
+            {{ $areaCards ? 'Villa juga tersedia di' : 'Villa kami tersedia di' }}
+            {!! collect($otherAreas)->map(fn ($area) => '<a href="'.e($area['url']).'" class="font-semibold text-palm-800 underline-offset-4 hover:text-palm-950 hover:underline">'.e($area['name']).'</a> ('.$area['total'].' villa)')->join(', ', count($otherAreas) > 2 ? ', dan ' : ' dan ') !!}.
+        </p>
+    @endif
 </section>
 @endif
 
-<!-- Cara kerja -->
-<section class="bg-palm-950 text-sand-100">
-    <div class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-28">
-        <div class="grid gap-14 lg:grid-cols-12 lg:gap-12">
-            <div class="lg:col-span-4">
-                <p class="kicker !text-palm-300" data-reveal>Cara kerja</p>
-                <h2 class="mt-4 font-display text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl" data-reveal="mist">Empat langkah, tanpa akun dan tanpa kejutan.</h2>
-                <a href="{{ route('booking.lookup') }}" class="group mt-8 inline-flex items-center gap-2 py-1 text-sm font-semibold text-clay-300 transition hover:text-clay-200" data-reveal="fade">
-                    Sudah memesan? Cek pesanan Anda {!! $arrow !!}
-                </a>
-            </div>
-            <ol role="list" class="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:col-span-8">
-                @foreach($steps as [$title, $text])
-                    <li class="border-t border-white/15 pt-6" data-reveal>
-                        <span class="font-display text-5xl font-semibold text-clay-300" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
-                        <h3 class="mt-5 font-display text-xl font-semibold text-white">{{ $title }}</h3>
-                        <p class="mt-3 text-sm leading-relaxed text-sand-200/70">{{ $text }}</p>
-                    </li>
-                @endforeach
-            </ol>
+<!-- Cara kerja: urutan langkah, jadi angka besar memang bermakna -->
+<section class="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="rounded-[28px] bg-palm-950 px-6 py-14 text-sand-100 sm:px-10 lg:px-14 lg:py-16">
+        <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <h2 class="max-w-md text-3xl font-light leading-tight tracking-tight text-white sm:text-4xl" data-reveal="mist">Empat langkah, <span class="font-semibold">tanpa akun dan tanpa kejutan.</span></h2>
+            <a href="{{ route('booking.lookup') }}" class="inline-flex w-fit items-center rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold text-white transition hover:border-white" data-reveal="fade">Sudah memesan? Cek pesanan Anda</a>
         </div>
+        <ol role="list" class="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach($steps as [$title, $text])
+                <li class="flex gap-4" data-reveal>
+                    <span class="text-6xl font-extralight leading-none text-palm-300/60" aria-hidden="true">{{ $loop->iteration }}</span>
+                    <div class="pt-1">
+                        <h3 class="font-semibold text-white">{{ $title }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-sand-200/70">{{ $text }}</p>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
     </div>
 </section>
 
 <!-- Tim -->
-<section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
-    <div class="grid gap-12 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-            <p class="kicker" data-reveal>Tim kami</p>
-            <h2 class="mt-4 font-display text-4xl font-semibold tracking-tight text-palm-900 sm:text-5xl" data-reveal="mist">Orang-orang di balik Bali Villa</h2>
-            <p class="mt-5 max-w-sm leading-relaxed text-palm-900/70" data-reveal>Tim kecil yang bekerja dari kantor kami di Ubud.</p>
-        </div>
-        <ul role="list" class="border-t border-palm-900/15 lg:col-span-8">
-            @foreach($team as [$name, $role, $bio])
-                <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-palm-900/15 py-7 sm:grid-cols-[3.5rem_minmax(0,14rem)_minmax(0,1fr)] sm:gap-x-8" data-reveal>
-                    <span class="flex h-14 w-14 items-center justify-center rounded-full font-display text-lg font-semibold {{ $initialColors[$loop->index % count($initialColors)] }}" aria-hidden="true">
-                        {{ collect(explode(' ', $name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}
-                    </span>
-                    <div class="self-center">
-                        <h3 class="font-display text-xl font-semibold text-palm-950">{{ $name }}</h3>
-                        <p class="mt-1 text-xs font-bold uppercase tracking-wider text-clay-600">{{ $role }}</p>
-                    </div>
-                    <p class="col-start-2 mt-3 text-sm leading-relaxed text-palm-900/70 sm:col-start-3 sm:mt-0 sm:self-center">{{ $bio }}</p>
-                </li>
-            @endforeach
-        </ul>
-    </div>
+<section class="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <h2 class="{{ $heading }} text-center" data-reveal="mist">Orang-orang <span class="font-semibold">di balik Bali Villa</span></h2>
+    <p class="mx-auto mt-3 max-w-md text-center text-sm text-palm-900/60" data-reveal>Tim kecil yang bekerja dari kantor kami di Ubud.</p>
+    <ul role="list" class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        @foreach($team as [$name, $role, $bio])
+            <li class="flex flex-col items-center rounded-[20px] border border-sand-200 bg-white p-7 text-center" data-reveal>
+                <span class="flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold {{ $initialColors[$loop->index % count($initialColors)] }}" aria-hidden="true">
+                    {{ collect(explode(' ', $name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}
+                </span>
+                <h3 class="mt-4 font-semibold text-palm-950">{{ $name }}</h3>
+                <p class="mt-1 text-xs font-medium text-clay-600">{{ $role }}</p>
+                <p class="mt-3 text-sm leading-relaxed text-palm-900/70">{{ $bio }}</p>
+            </li>
+        @endforeach
+    </ul>
 </section>
 
-<!-- Ajakan -->
-<section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <div class="relative isolate overflow-hidden rounded-card bg-palm-950" data-reveal="zoom">
-        <img src="{{ $unsplash('1571003123894-1f0594d2b5d9', 1600) }}" srcset="{{ $srcset('1571003123894-1f0594d2b5d9', [800, 1200, 1600, 2000]) }}"
-             sizes="(min-width: 1280px) 1216px, 100vw" alt=""
-             class="absolute inset-0 -z-10 h-full w-full object-cover">
-        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-palm-950/90 via-palm-950/65 to-palm-950/10"></div>
-        <div class="max-w-xl px-6 py-16 sm:px-14 sm:py-20 lg:py-24">
-            <h2 class="font-display text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">Siap menemukan villa impian Anda?</h2>
-            <p class="mt-5 leading-relaxed text-sand-100/80">Lihat villa yang tersedia, atau tanyakan dulu kepada kami bila masih ragu.</p>
-            <div class="mt-9 flex flex-wrap gap-3">
-                <a href="{{ route('villas.index') }}" class="btn-paper">Jelajahi villa</a>
-                <a href="{{ url('/contact') }}" class="inline-flex items-center justify-center rounded-card border border-white/40 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10">Hubungi kami</a>
+<!-- Ajakan: panel kaca di atas foto, seperti banner beranda -->
+<section class="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="relative isolate flex min-h-[22rem] items-center justify-center overflow-hidden rounded-[28px] px-4 py-14" data-reveal>
+        <img src="{{ $u('1571003123894-1f0594d2b5d9', 1600, 700) }}" alt="" loading="lazy" class="absolute inset-0 -z-10 h-full w-full object-cover">
+        <div class="absolute inset-0 -z-10 bg-palm-950/20"></div>
+        <div class="max-w-md rounded-[20px] bg-white/75 p-8 text-center backdrop-blur-md">
+            <h2 class="text-2xl font-semibold text-palm-950">Siap menemukan villa impian Anda?</h2>
+            <p class="mt-3 text-sm leading-relaxed text-palm-900/70">Lihat villa yang tersedia, atau tanyakan dulu kepada kami bila masih ragu.</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <a href="{{ route('villas.index') }}" class="inline-flex items-center rounded-full bg-palm-950 px-5 py-2.5 text-xs font-semibold text-sand-50 transition hover:bg-black">Jelajahi villa</a>
+                <a href="{{ url('/contact') }}" class="inline-flex items-center rounded-full border border-palm-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-palm-950 transition hover:border-palm-900">Hubungi kami</a>
             </div>
         </div>
     </div>
