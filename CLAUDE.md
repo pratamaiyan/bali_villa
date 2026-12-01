@@ -42,11 +42,20 @@ Several admin views run their own queries (e.g. the layout's unread-message badg
 
 The about page (`pages/about`) shows only real numbers: active villas, areas, the average of all reviews and the cheapest nightly price, each hidden when there is no data. Its area cards come from `Villa::areas()` (active villas grouped by location without ", Bali", spellings merged, each with a filter or search URL), and only areas in `Villa::AREA_INFO` (Ubud, Seminyak, Kuta) have a photo and description. Other areas are listed as text links below the cards.
 
-The home page (`pages/home`) follows a mockup the user supplied (the ARUNA villa site): a left-aligned hero over three crossfading photos, area tiles, and three featured villa cards. The photos switch through `data-active` on `[data-slide]` wrappers (not classes, see the Tailwind CDN note below), auto-advance every 6.5 s only while visible, skip a photo that hasn't loaded, and don't auto-advance under reduced motion; the `[data-dot]` markers carry `aria-current`. The area tiles are the `Villa::AREA_INFO` areas that have active villas plus an "all villas" tile. The featured heading claims "rating tertinggi" only when a featured villa has reviews.
+On branch `landing-baru`, the home page (`pages/home`) is an alternative landing page built from a reference image the user supplied (a generic villa-rental template), kept in the palm/clay/sand palette with real data. It has:
+
+- a hero with a search form that submits the `/villas` filters (`lokasi`, `harga`, `rating`; no date field, because nothing checks availability)
+- stat cards (active villas, areas, review average), each hidden when there is no data
+- a bento of the `Villa::AREA_INFO` areas plus an all-villas tile; the bento is used only with exactly four tiles
+- a horizontally scrolling row of top villas and another of review testimonials
+- a gallery of Bali photos
+- a contact form that posts to `ContactController::store`
+
+The scrolling rows are `[data-carousel]` tracks with `[data-carousel-prev/next]` buttons that disable at the ends. The tracks are `relative`, so absolutely positioned `sr-only` text inside scrolled cards can't widen the page, and their `scroll-px-*` equals their padding, so snapping starts at 0. The headings use Manrope (weights 200–700 are loaded), not the display serif. `main` still has the ARUNA-style home with crossfading hero photos.
 
 The contact page (`pages/contact`) writes the contact details and office hours once at the top of that view; the footer repeats the email and WhatsApp number. The "Kantor buka sekarang / sedang tutup" status and the "Hari ini" row are computed from `$hours` in `Asia/Makassar` (WITA, Bali time), not the app timezone (UTC). After a message is saved, `ContactController::store` flashes `contact_sent` (name and email), not `success`, and the page shows a confirmation in place of the form instead of a toast. `?subjek=<key>` preselects one of `ContactMessage::SUBJECTS` (Cek Pesanan's "Kode hilang?" link uses `booking`). `#kirim-pesan` sits on the form's wrapper, not the section, so links land on the form. The map is an OpenStreetMap embed (no API key) that a small script in that view inserts when it nears the viewport, with a `<noscript>` iframe as fallback, so it doesn't hold up the page's load event. The half-height hero asks Unsplash for cropped sizes (`w` and `h`) instead of the full photo. The page's layout follows tissvalley.com/location, the reference the user chose: centered photo hero, square-ish buttons with small uppercase labels, alternating cream and dark bands.
 
-The footer has `mt-24` unless the page defines `@section('footer-flush')`, which a page ending in a full-width colored band (the home and contact pages) uses so the band meets the footer. The navbar marks the current page with `aria-current="page"` (tests rely on it). The display font (`font-display`) is Cormorant Garamond.
+The footer has `mt-24` unless the page defines `@section('footer-flush')`, which a page ending in a full-width colored band (the contact page) uses so the band meets the footer. The navbar marks the current page with `aria-current="page"` (tests rely on it). The display font (`font-display`) is Cormorant Garamond.
 
 ### Frontend
 

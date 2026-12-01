@@ -84,11 +84,11 @@ class ContactPageTest extends TestCase
 
     public function test_only_pages_ending_in_a_band_have_the_footer_flush_against_it(): void
     {
-        foreach (['contact', 'home'] as $route) {
+        foreach (['contact'] as $route) {
             $this->assertStringContainsString('<footer class="bg-palm-950 text-sand-100">', $this->get(route($route))->getContent(), $route);
         }
 
-        foreach (['about', 'booking.lookup', 'villas.index'] as $route) {
+        foreach (['home', 'about', 'booking.lookup', 'villas.index'] as $route) {
             $this->assertStringContainsString('<footer class="bg-palm-950 text-sand-100 mt-24">', $this->get(route($route))->getContent(), $route);
         }
     }
