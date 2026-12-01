@@ -39,6 +39,23 @@
     ]);
 @endphp
 
+@php
+    // Gaya landing (branch landing-baru): kartu membulat, judul Manrope tipis-tebal, tombol kapsul
+    $field = 'w-full rounded-xl border border-palm-900/15 bg-white px-4 py-3 text-sm text-palm-950 placeholder-palm-900/35 transition focus:border-palm-700 focus:outline-none focus:ring-4 focus:ring-palm-500/10';
+    $fieldLabel = 'mb-1.5 block text-xs font-semibold text-palm-950';
+    $heading = 'text-2xl font-light tracking-tight text-palm-950 sm:text-3xl';
+
+    // Harga ringkas untuk kartu fakta di HP (kolomnya sempit): hanya bila nilainya tetap persis
+    // (850.000 -> Rp 850 rb, 1.250.000 -> Rp 1,25 jt); selain itu harga ditulis lengkap.
+    $price = (float) $villa->price_per_night;
+    $compactPrice = match (true) {
+        fmod($price, 1000) != 0 => null,
+        $price < 1000000 => 'Rp '.intdiv((int) $price, 1000).' rb',
+        (int) $price % 10000 === 0 => 'Rp '.rtrim(rtrim(number_format($price / 1000000, 2, ',', '.'), '0'), ',').' jt',
+        default => null,
+    };
+@endphp
+
 <section class="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16">
 
     <!-- Breadcrumb -->
@@ -50,77 +67,89 @@
         <span class="truncate font-medium text-palm-900">{{ $villa->name }}</span>
     </nav>
 
-    <!-- Hero -->
-    <div class="relative mt-5 overflow-hidden rounded-card bg-palm-900" data-villa-photo="{{ $villa->id }}">
+    <!-- Foto utama -->
+    <div class="relative mt-5 overflow-hidden rounded-[28px] bg-palm-900" data-villa-photo="{{ $villa->id }}">
         {{-- Ken burns lembut: mulai dari zoom kartu yang disorot, lalu mengendap (lihat layouts/_motion) --}}
         <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}"
-             class="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[36rem]"
+             class="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[34rem]"
              onerror="this.style.display='none'" data-kenburns="soft">
-        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-palm-950/85 via-palm-950/20 to-transparent"></div>
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-palm-950/80 via-palm-950/15 to-transparent"></div>
 
         <div class="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
-            <p class="text-sm text-sand-100/85">
-                {{ $villa->location }}
-                <span class="px-1" aria-hidden="true">·</span>
-                @if($hasRating)
-                    <span class="text-clay-300" aria-hidden="true">★</span><span class="sr-only">Rating</span>
-                    {{ number_format($villa->rating, 1) }} dari {{ $villa->review_count }} ulasan
-                @else
-                    Belum ada ulasan
-                @endif
-            </p>
-            <h1 class="mt-3 max-w-4xl font-display text-4xl font-medium leading-[1.05] text-sand-50 sm:text-6xl lg:text-7xl">{{ $villa->name }}</h1>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur">{{ $villa->location }}</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur">
+                    @if($hasRating)
+                        <svg class="h-3.5 w-3.5 text-clay-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
+                        <span class="sr-only">Rating</span>
+                        {{ number_format($villa->rating, 1) }} dari {{ $villa->review_count }} ulasan
+                    @else
+                        Belum ada ulasan
+                    @endif
+                </span>
+            </div>
+            <h1 class="mt-4 max-w-4xl text-3xl font-bold uppercase leading-[1.05] tracking-tight text-white [text-wrap:balance] sm:text-5xl">{{ $villa->name }}</h1>
         </div>
     </div>
 
-    <!-- Ringkasan: angka besar di antara garis tipis -->
-    <dl class="mt-8 grid grid-cols-2 border-t border-sand-200 sm:grid-cols-4 sm:border-b">
+    <!-- Fakta: kartu angka seperti di beranda -->
+    <dl class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         @foreach([
-            [$villa->bedrooms, 'Kamar tidur'],
-            [$villa->bathrooms, 'Kamar mandi'],
-            [$villa->capacity, 'Tamu maksimal'],
-            [$rupiah($villa->price_per_night), 'Per malam'],
-        ] as [$value, $label])
-            <div class="border-b border-sand-200 py-5 pr-4 sm:border-b-0 sm:border-l sm:px-6 sm:first:border-l-0 sm:first:pl-0" data-reveal>
-                <dt class="text-xs text-palm-900/55">{{ $label }}</dt>
-                <dd class="mt-1 font-display text-3xl font-medium leading-tight text-palm-950">{{ $value }}</dd>
+            [$villa->bedrooms, 'Kamar tidur', 'bedroom', null],
+            [$villa->bathrooms, 'Kamar mandi', 'bath', null],
+            [$villa->capacity, 'Tamu maksimal', 'group', null],
+            [$rupiah($villa->price_per_night), 'Per malam', 'wallet', $compactPrice],
+        ] as [$value, $label, $iconName, $compact])
+            <div class="flex items-center gap-2.5 rounded-[20px] border border-sand-200 bg-white p-2.5 sm:gap-4 sm:p-3 sm:pr-5" data-reveal>
+                <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-sand-100 sm:h-14 sm:w-14">
+                    <x-icon :name="$iconName" class="h-5 w-5 sm:h-6 sm:w-6" />
+                </span>
+                <div class="min-w-0">
+                    <dt class="text-xs text-palm-900/55">{{ $label }}</dt>
+                    <dd class="break-words text-lg font-semibold leading-tight text-palm-950 sm:text-2xl">
+                        @if($compact)
+                            <span class="sm:hidden">{{ $compact }}</span><span class="hidden sm:inline">{{ $value }}</span>
+                        @else
+                            {{ $value }}
+                        @endif
+                    </dd>
+                </div>
             </div>
         @endforeach
     </dl>
 
-    <!-- Section tabs -->
-    <div class="sticky top-[72px] z-30 -mx-4 mt-8 border-b border-sand-200 bg-sand-50/90 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        {{-- Penanda di bawah tab mengikuti bagian yang sedang dibaca (skrip di akhir halaman) --}}
-        <div class="relative flex gap-1 overflow-x-auto" data-tabs>
+    <!-- Tab bagian: kapsul gelap bergeser ke bagian yang sedang dibaca (skrip di akhir halaman) -->
+    <div class="sticky top-[72px] z-30 -mx-4 mt-8 bg-sand-50/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div class="relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-sand-200 bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-tabs>
             @foreach($sections as $id => $label)
-                <a href="#{{ $id }}" data-tab="{{ $id }}" class="whitespace-nowrap px-4 py-3.5 text-sm font-medium text-palm-900/60 transition hover:text-palm-950 aria-[current=true]:text-palm-950">{{ $label }}</a>
+                <a href="#{{ $id }}" data-tab="{{ $id }}" class="relative z-10 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold sm:px-4 text-palm-900/65 transition-colors hover:text-palm-950 aria-[current=true]:text-white">{{ $label }}</a>
             @endforeach
             <span data-tab-indicator aria-hidden="true"
-                  class="pointer-events-none absolute bottom-0 left-0 h-px w-0 bg-clay-600 opacity-0 transition-[transform,width,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"></span>
+                  class="pointer-events-none absolute bottom-1 left-0 top-1 w-0 rounded-full bg-palm-950 opacity-0 transition-[transform,width,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"></span>
         </div>
     </div>
 
-    <div class="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-3">
+    <div class="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-3 lg:gap-10">
 
         <!-- Main Content -->
         <div class="min-w-0 space-y-14 lg:col-span-2" data-tab-content>
 
             <!-- Deskripsi -->
-            <div id="tentang" class="scroll-mt-36">
-                <h2 class="font-display text-3xl font-medium text-palm-950 sm:text-4xl" data-reveal="mist">Tentang villa ini</h2>
+            <div id="tentang" class="scroll-mt-40">
+                <h2 class="{{ $heading }}" data-reveal="mist">Tentang <span class="font-semibold">villa ini</span></h2>
                 <p class="mt-5 max-w-2xl whitespace-pre-line text-base leading-8 text-palm-900/75" data-reveal>{{ $villa->description }}</p>
             </div>
 
-            <!-- Fasilitas: daftar bergaris tipis, dua kolom -->
+            <!-- Fasilitas: pil berikon -->
             @if(count($amenities))
-            <div id="fasilitas" class="scroll-mt-36">
-                <h2 class="font-display text-3xl font-medium text-palm-950 sm:text-4xl" data-reveal="mist">Fasilitas</h2>
-                <ul class="mt-6 grid grid-cols-1 border-t border-sand-200 sm:grid-cols-2 sm:gap-x-10">
+            <div id="fasilitas" class="scroll-mt-40">
+                <h2 class="{{ $heading }}" data-reveal="mist"><span class="font-semibold">Fasilitas</span></h2>
+                <ul role="list" class="mt-5 flex flex-wrap gap-2.5" data-reveal>
                     @foreach($amenities as $amenity)
-                        <li class="flex items-center gap-3.5 border-b border-sand-200 py-3.5 text-[15px] text-palm-900" data-reveal>
-                            @php $amenityIcon = App\Models\Villa::amenityIcon($amenity); @endphp
+                        @php $amenityIcon = App\Models\Villa::amenityIcon($amenity); @endphp
+                        <li class="inline-flex items-center gap-2.5 rounded-full border border-sand-200 bg-white py-2 pl-3 pr-4 text-sm text-palm-900">
                             @if($amenityIcon)
-                                <x-icon :name="$amenityIcon" class="h-5 w-5 !opacity-70" />
+                                <x-icon :name="$amenityIcon" class="h-5 w-5 !opacity-75" />
                             @else
                                 <svg class="h-5 w-5 flex-shrink-0 text-palm-900/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             @endif
@@ -133,16 +162,16 @@
 
             <!-- Peraturan & kebijakan -->
             @if(count($rules) || $policy !== '')
-            <div id="peraturan" class="scroll-mt-36">
-                <h2 class="font-display text-3xl font-medium text-palm-950 sm:text-4xl" data-reveal="mist">Sebelum Anda menginap</h2>
-                <div class="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10">
+            <div id="peraturan" class="scroll-mt-40">
+                <h2 class="{{ $heading }}" data-reveal="mist">Sebelum <span class="font-semibold">Anda menginap</span></h2>
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     @if(count($rules))
-                        <div class="border-t border-sand-200 pt-5 {{ $policy === '' ? 'sm:col-span-2' : '' }}" data-reveal>
-                            <h3 class="font-display text-xl font-medium text-palm-950">Peraturan villa</h3>
-                            <ul class="mt-4 space-y-3 text-[15px] leading-relaxed text-palm-900/80">
+                        <div class="rounded-[20px] border border-sand-200 bg-white p-6 {{ $policy === '' ? 'sm:col-span-2' : '' }}" data-reveal>
+                            <h3 class="flex items-center gap-2.5 font-semibold text-palm-950"><x-icon name="file" class="h-5 w-5" /> Peraturan villa</h3>
+                            <ul class="mt-4 space-y-3 text-sm leading-relaxed text-palm-900/75">
                                 @foreach($rules as $rule)
                                     <li class="flex items-start gap-3">
-                                        <span class="mt-2.5 h-1 w-1 flex-shrink-0 rounded-full bg-clay-600" aria-hidden="true"></span>
+                                        <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-clay-500" aria-hidden="true"></span>
                                         <span>{{ $rule }}</span>
                                     </li>
                                 @endforeach
@@ -150,9 +179,9 @@
                         </div>
                     @endif
                     @if($policy !== '')
-                        <div class="border-t border-sand-200 pt-5 {{ count($rules) ? '' : 'sm:col-span-2' }}" data-reveal>
-                            <h3 class="font-display text-xl font-medium text-palm-950">Kebijakan pembatalan</h3>
-                            <p class="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-palm-900/80">{{ $policy }}</p>
+                        <div class="rounded-[20px] border border-sand-200 bg-white p-6 {{ count($rules) ? '' : 'sm:col-span-2' }}" data-reveal>
+                            <h3 class="flex items-center gap-2.5 font-semibold text-palm-950"><x-icon name="cancel-event" class="h-5 w-5" /> Kebijakan pembatalan</h3>
+                            <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-palm-900/75">{{ $policy }}</p>
                         </div>
                     @endif
                 </div>
@@ -160,19 +189,19 @@
             @endif
 
             <!-- Ulasan -->
-            <div id="ulasan" class="scroll-mt-36">
+            <div id="ulasan" class="scroll-mt-40">
                 <div class="flex flex-wrap items-end justify-between gap-4">
-                    <h2 class="font-display text-3xl font-medium text-palm-950 sm:text-4xl" data-reveal="mist">Kata para tamu</h2>
+                    <h2 class="{{ $heading }}" data-reveal="mist">Kata <span class="font-semibold">para tamu</span></h2>
                     <a href="{{ route('booking.lookup') }}" class="py-1 text-sm font-semibold text-palm-800 underline decoration-palm-800/30 underline-offset-4 transition hover:decoration-palm-800" data-reveal="fade">Sudah menginap? Tulis ulasan lewat Cek Pesanan</a>
                 </div>
 
                 @if($hasRating)
-                    <div class="mt-6 grid gap-6 border-y border-sand-200 py-6 sm:grid-cols-[auto,1fr] sm:items-center sm:gap-12" data-reveal>
-                        <div class="sm:text-center">
-                            <p class="font-display text-6xl font-medium leading-none text-palm-950">{{ number_format($villa->rating, 1) }}</p>
-                            <div class="mt-3 flex justify-center gap-0.5">
+                    <div class="mt-5 grid gap-6 rounded-[20px] border border-sand-200 bg-white p-6 sm:grid-cols-[auto,1fr] sm:items-center sm:gap-10" data-reveal>
+                        <div class="sm:px-4 sm:text-center">
+                            <p class="text-6xl font-semibold leading-none tracking-tight text-palm-950">{{ number_format($villa->rating, 1) }}</p>
+                            <div class="mt-3 flex gap-0.5 sm:justify-center">
                                 @for($i = 1; $i <= 5; $i++)
-                                    <svg class="h-4 w-4 {{ $i <= round($villa->rating) ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20"><path d="{{ $star }}"/></svg>
+                                    <svg class="h-4 w-4 {{ $i <= round($villa->rating) ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
                                 @endfor
                             </div>
                             <p class="mt-2 text-xs text-palm-900/55">{{ $reviewTotal }} ulasan</p>
@@ -180,7 +209,7 @@
                         <div class="space-y-2">
                             @foreach($distribution as $score => $count)
                                 <div class="flex items-center gap-3 text-xs text-palm-900/70">
-                                    <span class="w-3 text-right font-semibold text-palm-900">{{ $score }}</span>
+                                    <span class="w-3 text-right font-semibold text-palm-950">{{ $score }}</span>
                                     <div class="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
                                         <div class="h-full rounded-full bg-clay-400" data-bar style="width: {{ round($count / $reviewTotal * 100) }}%; --bar-i: {{ $loop->index }}"></div>
                                     </div>
@@ -190,13 +219,13 @@
                         </div>
                     </div>
 
-                    <div class="mt-2">
+                    <div class="mt-4 space-y-4">
                         @foreach($reviews as $review)
                             @php $reviewer = $review->user?->name ?? $review->booking?->name ?? 'Tamu'; @endphp
-                            <article class="border-b border-sand-200 py-6" data-reveal>
+                            <article class="rounded-[20px] border border-sand-200 bg-white p-5 sm:p-6" data-reveal>
                                 <div class="flex items-start justify-between gap-4">
                                     <div class="flex items-center gap-3">
-                                        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-palm-100 font-display text-base font-semibold text-palm-800" aria-hidden="true">{{ strtoupper(mb_substr($reviewer, 0, 1)) }}</span>
+                                        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-palm-100 text-sm font-semibold text-palm-800" aria-hidden="true">{{ strtoupper(mb_substr($reviewer, 0, 1)) }}</span>
                                         <div>
                                             <p class="text-sm font-semibold text-palm-950">{{ $reviewer }}</p>
                                             <p class="text-xs text-palm-900/50">{{ $review->created_at->locale('id')->translatedFormat('d M Y') }}</p>
@@ -209,14 +238,14 @@
                                     </div>
                                 </div>
                                 @if($review->comment)
-                                    <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-palm-900/80">{{ $review->comment }}</p>
+                                    <p class="mt-4 text-sm leading-relaxed text-palm-900/80">{{ $review->comment }}</p>
                                 @endif
                             </article>
                         @endforeach
                     </div>
                 @else
-                    <div class="mt-6 border-y border-sand-200 py-10" data-reveal>
-                        <p class="font-display text-2xl font-medium text-palm-950">Belum ada ulasan</p>
+                    <div class="mt-5 rounded-[20px] border border-dashed border-sand-300 bg-white/70 p-10 text-center" data-reveal>
+                        <p class="text-lg font-semibold text-palm-950">Belum ada ulasan</p>
                         <p class="mt-1 text-sm text-palm-900/60">Tamu yang sudah menginap bisa menulis ulasan lewat Cek Pesanan.</p>
                     </div>
                 @endif
@@ -224,11 +253,11 @@
         </div>
 
         <!-- Booking Card -->
-        <aside id="booking" class="scroll-mt-36">
-            <div class="sticky top-36 rounded-card border border-sand-200 bg-white" data-reveal>
-                <div class="border-b border-sand-200 px-6 py-5">
+        <aside id="booking" class="scroll-mt-40">
+            <div class="sticky top-36 rounded-[24px] border border-sand-200 bg-white shadow-soft" data-reveal>
+                <div class="px-6 pb-2 pt-6">
                     <p class="text-xs text-palm-900/55">Harga per malam</p>
-                    <p class="mt-1 font-display text-3xl font-semibold text-palm-950">{{ $rupiah($villa->price_per_night) }}</p>
+                    <p class="mt-1 text-3xl font-semibold tracking-tight text-palm-950">{{ $rupiah($villa->price_per_night) }}</p>
                 </div>
 
                 <form method="POST" action="{{ route('booking.store') }}" class="space-y-4 p-6"
@@ -239,38 +268,38 @@
                     @error('villa_id')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
 
                     <div>
-                        <label class="input-label" for="name">Nama lengkap</label>
+                        <label class="{{ $fieldLabel }}" for="name">Nama lengkap</label>
                         <input id="name" type="text" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name"
-                               placeholder="Nama Anda" class="input @error('name') !border-red-400 @enderror" required>
+                               placeholder="Nama Anda" class="{{ $field }} @error('name') !border-red-400 @enderror" required>
                         @error('name')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="input-label" for="email">Email</label>
+                        <label class="{{ $fieldLabel }}" for="email">Email</label>
                         <input id="email" type="email" name="email" value="{{ old('email') }}" maxlength="150" autocomplete="email"
-                               placeholder="nama@email.com" class="input @error('email') !border-red-400 @enderror" required>
+                               placeholder="nama@email.com" class="{{ $field }} @error('email') !border-red-400 @enderror" required>
                         <p class="mt-1 text-xs text-palm-900/50">Tidak perlu akun. Email dipakai untuk mengecek pesanan Anda.</p>
                         @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="input-label" for="check_in_date">Check-in</label>
+                            <label class="{{ $fieldLabel }}" for="check_in_date">Check-in</label>
                             <input id="check_in_date" type="date" name="check_in_date" value="{{ old('check_in_date') }}" min="{{ date('Y-m-d') }}"
-                                   class="input !px-3 @error('check_in_date') !border-red-400 @enderror" required>
+                                   class="{{ $field }} !px-3 @error('check_in_date') !border-red-400 @enderror" required>
                             @error('check_in_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label class="input-label" for="check_out_date">Check-out</label>
+                            <label class="{{ $fieldLabel }}" for="check_out_date">Check-out</label>
                             <input id="check_out_date" type="date" name="check_out_date" value="{{ old('check_out_date') }}" min="{{ date('Y-m-d') }}"
-                                   class="input !px-3 @error('check_out_date') !border-red-400 @enderror" required>
+                                   class="{{ $field }} !px-3 @error('check_out_date') !border-red-400 @enderror" required>
                             @error('check_out_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
 
                     <div>
-                        <label class="input-label" for="number_of_guests">Jumlah tamu</label>
-                        <select id="number_of_guests" name="number_of_guests" class="input @error('number_of_guests') !border-red-400 @enderror" required>
+                        <label class="{{ $fieldLabel }}" for="number_of_guests">Jumlah tamu</label>
+                        <select id="number_of_guests" name="number_of_guests" class="{{ $field }} @error('number_of_guests') !border-red-400 @enderror" required>
                             <option value="">Pilih jumlah</option>
                             @for($i = 1; $i <= max((int) $villa->capacity, 1); $i++)
                                 <option value="{{ $i }}" @selected(old('number_of_guests') == $i)>{{ $i }} tamu</option>
@@ -280,24 +309,24 @@
                     </div>
 
                     <div>
-                        <label class="input-label" for="special_requests">Permintaan khusus <span class="font-normal normal-case tracking-normal text-palm-900/40">(opsional)</span></label>
-                        <textarea id="special_requests" name="special_requests" rows="2" class="input @error('special_requests') !border-red-400 @enderror"
+                        <label class="{{ $fieldLabel }}" for="special_requests">Permintaan khusus <span class="font-normal text-palm-900/45">(opsional)</span></label>
+                        <textarea id="special_requests" name="special_requests" rows="2" class="{{ $field }} @error('special_requests') !border-red-400 @enderror"
                                   placeholder="Contoh: butuh baby crib, late check-in...">{{ old('special_requests') }}</textarea>
                         @error('special_requests')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="space-y-2 rounded-card bg-sand-100 p-4 text-sm">
+                    <div class="space-y-2 rounded-2xl bg-sand-100 p-4 text-sm">
                         <div class="flex justify-between gap-3 text-palm-900/75">
                             <span>{{ $rupiah($villa->price_per_night) }} &times; <span id="nights">0</span> malam</span>
-                            <span id="subtotal" class="font-semibold text-palm-900">Rp 0</span>
+                            <span id="subtotal" class="font-semibold text-palm-950">Rp 0</span>
                         </div>
-                        <div class="flex justify-between border-t border-sand-300 pt-2 text-base font-bold text-palm-900">
+                        <div class="flex justify-between border-t border-sand-300 pt-2 text-base font-bold text-palm-950">
                             <span>Total</span>
                             <span id="totalPrice" class="origin-right">Rp 0</span>
                         </div>
                     </div>
 
-                    <button type="submit" :disabled="busy" class="btn-ink w-full !py-4">
+                    <button type="submit" :disabled="busy" class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-palm-950 py-4 text-sm font-semibold text-sand-50 transition hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-palm-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60">
                         <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
                         <span x-text="busy ? 'Memproses...' : 'Pesan sekarang'">Pesan sekarang</span>
                     </button>
@@ -309,37 +338,16 @@
 
     <!-- Villa lainnya -->
     @if($related->count())
-    <div class="mt-20 border-t border-sand-200 pt-14">
+    <div class="mt-20">
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <h2 class="font-display text-3xl font-medium text-palm-950 sm:text-4xl" data-reveal="mist">Villa lainnya</h2>
-            <a href="{{ route('villas.index') }}" class="py-1 text-sm font-semibold text-palm-800 underline decoration-palm-800/30 underline-offset-4 transition hover:decoration-palm-800" data-reveal="fade">Lihat semua villa</a>
+            <h2 class="{{ $heading }}" data-reveal="mist">Villa <span class="font-semibold">lainnya</span></h2>
+            <a href="{{ route('villas.index') }}" class="inline-flex items-center rounded-full border border-palm-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-palm-950 transition hover:border-palm-900" data-reveal="fade">Lihat semua villa</a>
         </div>
 
-        {{-- Kartu sama dengan beranda dan daftar villa --}}
-        <div class="mt-8 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        {{-- Kartu yang sama dengan beranda dan daftar villa (components/villa-card) --}}
+        <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @foreach($related as $other)
-                <a href="{{ route('villa.detail', $other) }}" class="group block" data-reveal>
-                    <div class="aspect-[3/2] overflow-hidden rounded-card bg-sand-200" data-villa-photo="{{ $other->id }}">
-                        <img src="{{ $other->image_url }}" alt="{{ $other->name }}" loading="lazy"
-                             class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
-                             onerror="this.style.display='none'">
-                    </div>
-                    <div class="mt-4 flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <h3 class="font-display text-2xl font-medium leading-tight text-palm-950 decoration-1 underline-offset-4 group-hover:underline">{{ $other->name }}</h3>
-                            <p class="mt-1.5 text-[13px] text-palm-900/60">
-                                {{ preg_replace('/,\s*Bali$/i', '', trim((string) $other->location)) }} · {{ $other->bedrooms }} kamar tidur
-                                @if($other->review_count > 0)
-                                    · <span class="whitespace-nowrap">★ {{ number_format((float) $other->rating, 1) }}</span>
-                                @endif
-                            </p>
-                        </div>
-                        <p class="flex-shrink-0 text-right leading-tight">
-                            <span class="block text-[11px] text-palm-900/55">Mulai</span>
-                            <span class="font-display text-xl font-semibold text-palm-950">{{ $rupiah($other->price_per_night) }}</span><span class="text-xs text-palm-900/55"> / malam</span>
-                        </p>
-                    </div>
-                </a>
+                <x-villa-card :villa="$other" data-reveal />
             @endforeach
         </div>
     </div>
@@ -352,9 +360,9 @@
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4">
         <div>
             <p class="text-[11px] text-palm-900/55">Mulai dari</p>
-            <p class="font-display text-xl font-semibold leading-tight text-palm-950">{{ $rupiah($villa->price_per_night) }}<span class="text-xs font-medium text-palm-900/55"> / malam</span></p>
+            <p class="text-lg font-semibold leading-tight text-palm-950">{{ $rupiah($villa->price_per_night) }}<span class="text-xs font-normal text-palm-900/55"> / malam</span></p>
         </div>
-        <a href="#booking" class="btn-ink !px-7 !py-3">Pesan</a>
+        <a href="#booking" class="inline-flex items-center rounded-full bg-palm-950 px-7 py-3 text-sm font-semibold text-sand-50 transition hover:bg-black">Pesan</a>
     </div>
 </div>
 
@@ -413,7 +421,7 @@
         let current = null;
         let queued = false;
 
-        // Bagian aktif: yang terakhir melewati garis tepat di bawah tab (scroll-mt-36 pada tiap bagian
+        // Bagian aktif: yang terakhir melewati garis tepat di bawah tab (scroll-mt-40 pada tiap bagian
         // membuat tab yang diklik berhenti di atas garis ini). "Tentang" letaknya tepat di bawah tab,
         // jadi sudah aktif sejak halaman dibuka. Tidak ada yang aktif di luar kolom konten.
         function activeIndex() {

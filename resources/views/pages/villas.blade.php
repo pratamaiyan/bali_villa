@@ -41,28 +41,50 @@
         'rating' => $ratingLabels[$filters['rating']] ?? null,
     ]);
 
+    // Kalimat kecil di banner: jumlah villa aktif dan kawasannya
+    $areaNames = $locations->map(fn ($location) => $area((string) $location))->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+    $areaPhrase = match (true) {
+        $areaNames->isEmpty() => 'Bali',
+        $areaNames->count() === 1 => $areaNames->first(),
+        $areaNames->count() === 2 => $areaNames->join(' dan '),
+        $areaNames->count() <= 3 => $areaNames->join(', ', ', dan '),
+        default => $areaNames->count().' kawasan di Bali',
+    };
+    $banner = '1559628233-100c798642d4';
+    $pill = 'rounded-full border border-palm-900/15 bg-white transition focus:border-palm-700 focus:outline-none focus:ring-4 focus:ring-palm-500/10';
 @endphp
 
-<!-- Judul -->
-<section class="border-b border-sand-200">
-    <div class="mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 lg:px-8 lg:pb-12 lg:pt-16">
-        <h1 class="font-display text-5xl font-medium leading-none text-palm-950 sm:text-6xl lg:text-7xl" data-reveal>Semua villa</h1>
+<!-- Banner -->
+<section class="px-4 pt-6 sm:px-6 lg:px-8">
+    <div class="relative isolate mx-auto flex min-h-[14rem] max-w-7xl items-end overflow-hidden rounded-[28px] bg-palm-900 px-6 py-9 sm:min-h-[17rem] sm:px-10">
+        <img src="https://images.unsplash.com/photo-{{ $banner }}?auto=format&fit=crop&w=1600&h=600&q=60"
+             srcset="https://images.unsplash.com/photo-{{ $banner }}?auto=format&fit=crop&w=800&h=500&q=60 800w, https://images.unsplash.com/photo-{{ $banner }}?auto=format&fit=crop&w=1600&h=600&q=60 1600w"
+             sizes="(min-width: 1280px) 1216px, 100vw" alt="Sawah berundak Tegallalang di utara Ubud, dilihat dari udara"
+             class="absolute inset-0 -z-10 h-full w-full object-cover" fetchpriority="high">
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-palm-950/75 via-palm-950/30 to-palm-950/10"></div>
+        <div>
+            <p class="text-sm text-sand-100/85" data-intro style="--intro: 80ms">
+                {{ $totalActive > 0 ? $totalActive.' villa di '.$areaPhrase : 'Koleksi villa sedang kami siapkan' }}
+            </p>
+            <h1 class="mt-2 text-4xl font-bold uppercase leading-none tracking-tight text-white sm:text-5xl" data-intro="mist" style="--intro: 160ms">Semua villa</h1>
+        </div>
     </div>
 </section>
 
 {{-- dirty: ada pilihan yang berubah tapi belum diterapkan; tombol Cari berganti warna sebagai tanda --}}
 <div x-data="{ dirty: false }" @change="dirty = true">
 
-    <!-- Lokasi, pencarian, dan tombol filter (harga, rating, urutan) dalam satu baris; di HP kolom cari
+    <!-- Lokasi, pencarian, dan tombol filter (harga, rating, urutan) dalam satu baris kapsul; di HP kolom cari
          di baris sendiri. Menempel di bawah navbar hanya bila layar cukup lebar dan tinggi
-         (HP mendatar tidak kehilangan separuh layarnya). -->
-    <div class="z-30 border-b border-sand-200 bg-sand-50 md:[@media(min-height:640px)]:sticky md:[@media(min-height:640px)]:top-[72px]" data-filter-bar>
+         (HP mendatar tidak kehilangan separuh layarnya). Selalu relative z-30: backdrop-blur membuat lapisan tumpuk
+         sendiri, jadi tanpa itu panel filter tertutup kartu villa di bawahnya. -->
+    <div class="relative z-30 border-b border-sand-200/60 bg-sand-50/90 backdrop-blur md:[@media(min-height:640px)]:sticky md:[@media(min-height:640px)]:top-[72px]" data-filter-bar>
         <form id="villa-filter" method="GET" action="{{ route('villas.index') }}" role="search"
               class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap sm:px-6 lg:px-8">
 
             {{-- Angka = jumlah villa yang cocok dengan pencarian, harga, dan rating yang sedang dipilih --}}
             <label for="f-lokasi" class="sr-only">Lokasi</label>
-            <select id="f-lokasi" name="lokasi" class="input h-12 min-w-0 flex-1 !py-0 sm:w-auto sm:flex-none">
+            <select id="f-lokasi" name="lokasi" class="{{ $pill }} h-12 min-w-0 flex-1 cursor-pointer px-5 text-sm text-palm-950 sm:w-auto sm:flex-none">
                 <option value="">Semua lokasi ({{ $locationCounts->sum() }})</option>
                 @foreach($locationCounts as $location => $count)
                     <option value="{{ $location }}" @selected($filters['lokasi'] === (string) $location)>{{ $locationLabel((string) $location) }} ({{ $count }})</option>
@@ -75,13 +97,13 @@
 
             {{-- Tombol Cari mengirim semua pilihan di bar ini, termasuk isi panel filter. h-12 juga dipakai
                  dropdown lokasi dan tombol filter: tinggi bawaan <select> berbeda di tiap browser. --}}
-            <div class="order-first flex h-12 basis-full items-center gap-2 rounded-card border border-palm-900/15 bg-white p-1 pl-4 transition focus-within:border-palm-700 focus-within:ring-4 focus-within:ring-palm-500/10 sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">
+            <div class="order-first flex h-12 basis-full items-center gap-2 rounded-full border border-palm-900/15 bg-white p-1 pl-5 transition focus-within:border-palm-700 focus-within:ring-4 focus-within:ring-palm-500/10 sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">
                 <x-icon name="find" class="h-5 w-5 flex-shrink-0 !opacity-40" />
                 <label for="f-search" class="sr-only">Cari villa</label>
                 <input id="f-search" type="search" name="search" value="{{ $filters['search'] }}" placeholder="Cari villa atau lokasi..." autocomplete="off"
                        class="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-palm-950 placeholder-palm-900/40 focus:outline-none">
                 <button type="submit" :data-dirty="dirty"
-                        class="btn-ink h-full flex-shrink-0 !rounded-[2px] !px-5 !py-0 data-[dirty]:bg-clay-500 data-[dirty]:hover:bg-clay-600">Cari</button>
+                        class="inline-flex h-full flex-shrink-0 items-center rounded-full bg-palm-950 px-6 text-sm font-semibold text-sand-50 transition hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-palm-500 focus-visible:ring-offset-2 data-[dirty]:bg-clay-500 data-[dirty]:hover:bg-clay-600">Cari</button>
                 <span class="sr-only" aria-live="polite" x-text="dirty ? 'Pilihan berubah. Tekan Cari untuk menerapkan.' : ''"></span>
             </div>
 
@@ -90,30 +112,30 @@
             <div class="relative flex-shrink-0" x-data="{ open: false }" @click.outside="open = false"
                  @keydown.escape="if (open) { open = false; $refs.toggle.focus() }">
                 <button type="button" x-ref="toggle" @click="open = !open" :aria-expanded="open" aria-expanded="false" aria-controls="panel-filter"
-                        class="relative flex h-12 w-12 items-center justify-center rounded-card border bg-white transition hover:border-palm-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-palm-500/15 aria-expanded:border-palm-800 {{ $panelActive ? 'border-palm-800' : 'border-palm-900/15' }}">
+                        class="relative flex h-12 w-12 items-center justify-center rounded-full border bg-white transition hover:border-palm-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-palm-500/15 aria-expanded:border-palm-800 {{ $panelActive ? 'border-palm-800' : 'border-palm-900/15' }}">
                     <x-icon name="filter" class="h-5 w-5" />
                     <span class="sr-only">Filter harga, rating, dan urutan{{ $panelActive ? " ({$panelActive} aktif)" : '' }}</span>
                     @if($panelActive)
-                        <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-clay-500 px-1 text-[11px] font-bold leading-none text-white" aria-hidden="true">{{ $panelActive }}</span>
+                        <span class="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-clay-500 px-1 text-[11px] font-bold leading-none text-white" aria-hidden="true">{{ $panelActive }}</span>
                     @endif
                 </button>
 
                 {{-- Saat bar menempel, tinggi panel dibatasi sisa layar (11rem = navbar + bar + jarak); bila kurang,
                      hanya pilihan yang di-scroll dan tombol di bawahnya tetap terlihat --}}
                 <div id="panel-filter" x-show="open" x-cloak x-transition.origin.top.right role="group" aria-label="Filter harga, rating, dan urutan"
-                     class="absolute right-0 top-full z-40 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col rounded-card border border-sand-200 bg-white shadow-lift md:[@media(min-height:640px)]:max-h-[calc(100dvh-11rem)]">
+                     class="absolute right-0 top-full z-40 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[20px] border border-sand-200 bg-white shadow-lift md:[@media(min-height:640px)]:max-h-[calc(100dvh-11rem)]">
                     <div class="min-h-0 overflow-y-auto p-5">
                         @foreach($panelGroups as [$name, $title, $options])
                             {{-- Garis pemisah di pembungkus: di <fieldset>, garisnya akan menembus <legend> --}}
                             <div @class(['mt-5 border-t border-sand-100 pt-5' => ! $loop->first])>
                                 <fieldset>
-                                    <legend class="input-label">{{ $title }}</legend>
-                                    <div class="mt-1 flex flex-wrap gap-2">
+                                    <legend class="text-xs font-semibold text-palm-950">{{ $title }}</legend>
+                                    <div class="mt-2.5 flex flex-wrap gap-2">
                                         @foreach($options as $value => $label)
                                             <label class="cursor-pointer">
                                                 {{-- Kunci '4' menjadi angka 4 di array PHP; bandingkan sebagai teks --}}
                                                 <input type="radio" name="{{ $name }}" value="{{ $value }}" class="peer sr-only" @checked($filters[$name] === (string) $value)>
-                                                <span class="inline-flex items-center rounded-card border border-palm-900/15 px-3 py-1.5 text-sm text-palm-900/80 transition hover:border-palm-800 peer-checked:border-palm-900 peer-checked:bg-palm-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-palm-500 peer-focus-visible:ring-offset-1">{{ $label }}</span>
+                                                <span class="inline-flex items-center rounded-full border border-palm-900/15 px-3.5 py-1.5 text-sm text-palm-900/80 transition hover:border-palm-800 peer-checked:border-palm-950 peer-checked:bg-palm-950 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-palm-500 peer-focus-visible:ring-offset-1">{{ $label }}</span>
                                             </label>
                                         @endforeach
                                     </div>
@@ -124,7 +146,7 @@
                     <div class="flex flex-shrink-0 items-center justify-between gap-3 border-t border-sand-100 px-5 py-4">
                         <button type="button" class="py-2 text-sm font-semibold text-palm-800 underline-offset-4 hover:text-palm-950 hover:underline"
                                 @click="$el.closest('#panel-filter').querySelectorAll('input[type=radio][value=\'\']').forEach((radio) => radio.checked = true); dirty = true">Atur ulang</button>
-                        <button type="submit" class="btn-ink !px-5 !py-2.5">Tampilkan villa</button>
+                        <button type="submit" class="inline-flex items-center rounded-full bg-palm-950 px-5 py-2.5 text-sm font-semibold text-sand-50 transition hover:bg-black">Tampilkan villa</button>
                     </div>
                 </div>
             </div>
@@ -151,7 +173,7 @@
             <div class="-mt-1 mb-8 flex flex-wrap items-center gap-2">
                 @foreach($chips as $key => $label)
                     <a href="{{ $urlWith([$key => null]) }}"
-                       class="group/chip inline-flex items-center gap-1.5 rounded-card border border-palm-900/15 bg-white py-1.5 pl-3.5 pr-2.5 text-sm text-palm-950 transition hover:border-palm-800">
+                       class="group/chip inline-flex items-center gap-1.5 rounded-full border border-palm-900/15 bg-white py-1.5 pl-4 pr-3 text-sm text-palm-950 transition hover:border-palm-800">
                         <span class="sr-only">Hapus filter</span>{{ $label }}
                         <svg class="h-3.5 w-3.5 text-palm-900/45 transition group-hover/chip:text-palm-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
                     </a>
@@ -162,68 +184,36 @@
         @endif
 
         @if($villas->isNotEmpty())
-            {{-- Kartu sama dengan kartu villa di beranda: foto, nama, kawasan dan kapasitas, rating, harga per malam --}}
-            <div class="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {{-- Kartu yang sama dengan deretan "Villa pilihan" di beranda (components/villa-card) --}}
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach($villas as $villa)
-                    <article class="group relative" data-reveal>
-                        <div class="aspect-[3/2] overflow-hidden rounded-card bg-sand-200" data-villa-photo="{{ $villa->id }}">
-                            @if($villa->image_url)
-                                <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]">
-                            @else
-                                <div class="flex h-full w-full items-center justify-center text-palm-900/30">
-                                    <svg class="h-12 w-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>
-                                </div>
-                            @endif
-                        </div>
-                        <div class="mt-4 flex items-start justify-between gap-4">
-                            <div class="min-w-0">
-                                {{-- Tautan nama menutupi seluruh kartu (after:absolute), jadi foto ikut bisa diklik --}}
-                                <h3 class="font-display text-2xl font-medium leading-tight text-palm-950">
-                                    <a href="{{ route('villa.detail', $villa->id) }}" class="decoration-1 underline-offset-4 after:absolute after:inset-0 group-hover:underline">{{ $villa->name }}</a>
-                                </h3>
-                                <p class="mt-1.5 text-[13px] text-palm-900/60">{{ $area((string) $villa->location) }} · {{ $villa->bedrooms ?? 0 }} kamar tidur · {{ $villa->capacity ?? 0 }} tamu</p>
-                                {{-- Villa tanpa ulasan tidak diberi angka 0.0 yang menyesatkan --}}
-                                <p class="mt-1 text-[13px] text-palm-900/60">
-                                    @if($villa->review_count > 0 && (float) $villa->rating > 0)
-                                        <span class="text-clay-600" aria-hidden="true">★</span><span class="sr-only">Rating</span>
-                                        {{ number_format((float) $villa->rating, 1) }} dari {{ $villa->review_count }} ulasan
-                                    @else
-                                        Belum ada ulasan
-                                    @endif
-                                </p>
-                            </div>
-                            <p class="flex-shrink-0 text-right leading-tight">
-                                <span class="block text-[11px] text-palm-900/55">Mulai</span>
-                                <span class="font-display text-xl font-semibold text-palm-950" data-price>Rp {{ number_format($villa->price_per_night ?? 0, 0, ',', '.') }}</span><span class="text-xs text-palm-900/55"> / malam</span>
-                            </p>
-                        </div>
-                    </article>
+                    <x-villa-card :villa="$villa" data-reveal />
                 @endforeach
             </div>
 
             @if($villas->hasPages())
                 @php
-                    $pageLink = 'inline-flex items-center gap-2 py-2 text-sm font-semibold text-palm-800 transition hover:text-palm-950';
+                    $pageLink = 'inline-flex h-10 items-center gap-2 rounded-full border border-palm-900/15 bg-white px-4 text-sm font-semibold text-palm-950 transition hover:border-palm-900';
                     $arrowLeft = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6 6l-6-6 6-6"/></svg>';
                     $arrowRight = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>';
                 @endphp
-                <nav aria-label="Halaman daftar villa" class="mt-14 flex items-center justify-between gap-4 border-t border-sand-200 pt-6">
+                <nav aria-label="Halaman daftar villa" class="mt-14 flex items-center justify-between gap-4">
                     @if($villas->onFirstPage())
-                        <span class="{{ $pageLink }} pointer-events-none !text-palm-900/30" aria-disabled="true">{!! $arrowLeft !!} Sebelumnya</span>
+                        <span class="{{ $pageLink }} pointer-events-none opacity-40" aria-disabled="true">{!! $arrowLeft !!} Sebelumnya</span>
                     @else
                         <a href="{{ $villas->previousPageUrl() }}" rel="prev" class="{{ $pageLink }}">{!! $arrowLeft !!} Sebelumnya</a>
                     @endif
 
                     <p class="text-sm text-palm-900/60 sm:hidden">Halaman {{ $villas->currentPage() }} dari {{ $villas->lastPage() }}</p>
-                    <ul role="list" class="hidden items-center gap-1 sm:flex">
+                    <ul role="list" class="hidden items-center gap-1.5 sm:flex">
                         @foreach($villas->linkCollection()->slice(1, -1) as $link)
                             <li>
                                 @if($link['url'] === null)
                                     <span class="px-2 text-sm text-palm-900/40">…</span>
                                 @elseif($link['active'])
-                                    <span aria-current="page" class="flex h-10 min-w-[2.5rem] items-center justify-center rounded-card bg-palm-900 px-3 text-sm font-semibold text-white">{{ $link['label'] }}</span>
+                                    <span aria-current="page" class="flex h-10 min-w-[2.5rem] items-center justify-center rounded-full bg-palm-950 px-3 text-sm font-semibold text-white">{{ $link['label'] }}</span>
                                 @else
-                                    <a href="{{ $link['url'] }}" class="flex h-10 min-w-[2.5rem] items-center justify-center rounded-card px-3 text-sm font-semibold text-palm-900/70 transition hover:bg-sand-100 hover:text-palm-950"><span class="sr-only">Halaman</span> {{ $link['label'] }}</a>
+                                    <a href="{{ $link['url'] }}" class="flex h-10 min-w-[2.5rem] items-center justify-center rounded-full px-3 text-sm font-semibold text-palm-900/70 transition hover:bg-white hover:text-palm-950"><span class="sr-only">Halaman</span> {{ $link['label'] }}</a>
                                 @endif
                             </li>
                         @endforeach
@@ -232,19 +222,19 @@
                     @if($villas->hasMorePages())
                         <a href="{{ $villas->nextPageUrl() }}" rel="next" class="{{ $pageLink }}">Berikutnya {!! $arrowRight !!}</a>
                     @else
-                        <span class="{{ $pageLink }} pointer-events-none !text-palm-900/30" aria-disabled="true">Berikutnya {!! $arrowRight !!}</span>
+                        <span class="{{ $pageLink }} pointer-events-none opacity-40" aria-disabled="true">Berikutnya {!! $arrowRight !!}</span>
                     @endif
                 </nav>
             @endif
         @else
-            <div class="border-y border-sand-200 py-16 sm:py-20" data-reveal>
+            <div class="rounded-[20px] border border-sand-200 bg-white px-6 py-14 text-center sm:py-16" data-reveal>
                 @if($totalActive === 0)
-                    <p class="font-display text-3xl font-medium text-palm-950 sm:text-4xl">Koleksi villa sedang kami siapkan.</p>
-                    <p class="mt-3 max-w-md text-sm leading-relaxed text-palm-900/70">Silakan kembali lagi nanti, atau <a href="{{ route('contact') }}" class="font-semibold text-palm-800 underline decoration-palm-800/30 underline-offset-4 hover:decoration-palm-800">tanyakan kepada kami</a>.</p>
+                    <p class="text-2xl font-semibold text-palm-950">Koleksi villa sedang kami siapkan.</p>
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-palm-900/70">Silakan kembali lagi nanti, atau <a href="{{ route('contact') }}" class="font-semibold text-palm-800 underline decoration-palm-800/30 underline-offset-4 hover:decoration-palm-800">tanyakan kepada kami</a>.</p>
                 @else
-                    <p class="font-display text-3xl font-medium text-palm-950 sm:text-4xl">Tidak ada villa yang cocok.</p>
-                    <p class="mt-3 max-w-md text-sm leading-relaxed text-palm-900/70">Hapus salah satu filter di atas, atau coba kata kunci lain.</p>
-                    <a href="{{ route('villas.index') }}" class="btn-line mt-7">Lihat semua villa</a>
+                    <p class="text-2xl font-semibold text-palm-950">Tidak ada villa yang cocok.</p>
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-palm-900/70">Hapus salah satu filter di atas, atau coba kata kunci lain.</p>
+                    <a href="{{ route('villas.index') }}" class="mt-7 inline-flex items-center rounded-full bg-palm-950 px-6 py-3 text-sm font-semibold text-sand-50 transition hover:bg-black">Lihat semua villa</a>
                 @endif
             </div>
         @endif

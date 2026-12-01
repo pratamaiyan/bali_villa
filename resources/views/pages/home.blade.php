@@ -222,39 +222,7 @@
         <div class="relative -mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-4 motion-safe:scroll-smooth [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8 [&::-webkit-scrollbar]:hidden [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
              data-carousel="villa" aria-label="Villa pilihan" tabindex="0">
             @foreach($topVillas as $villa)
-                <article class="w-[18.5rem] flex-shrink-0 snap-start rounded-[20px] border border-sand-200 bg-white p-3 sm:w-[22rem]">
-                    {{-- data-villa-photo: foto ini berpindah ke halaman detail saat transisi (layouts/_page-transition) --}}
-                    <div class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand-200" data-villa-photo="{{ $villa->id }}">
-                        @if($villa->image_url)
-                            <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}" loading="lazy" class="h-full w-full object-cover">
-                        @endif
-                        @if($villa->review_count > 0)
-                            <span class="absolute left-3 top-3 rounded-full bg-palm-950/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur">Rating {{ number_format((float) $villa->rating, 1) }}</span>
-                        @endif
-                    </div>
-                    <div class="px-2 pb-2 pt-4">
-                        @if($villa->review_count > 0)
-                            <div class="flex gap-0.5" aria-label="Rating {{ number_format((float) $villa->rating, 1) }} dari 5">
-                                @for($i = 1; $i <= 5; $i++)
-                                    <svg class="h-3.5 w-3.5 {{ $i <= round((float) $villa->rating) ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
-                                @endfor
-                            </div>
-                        @else
-                            <p class="text-xs text-palm-900/50">Belum ada ulasan</p>
-                        @endif
-                        <h3 class="mt-2 truncate text-base font-semibold uppercase tracking-wide text-palm-950">{{ $villa->name }}</h3>
-                        <p class="mt-1 text-xs text-palm-900/55">{{ $areaOf($villa->location) }} · {{ $villa->bedrooms }} kamar tidur · {{ $villa->capacity }} tamu</p>
-                        <div class="mt-4 flex items-center justify-between gap-3 border-t border-sand-200 pt-4">
-                            <p class="text-xs text-palm-900/55">
-                                Mulai
-                                <span class="block text-base font-semibold text-palm-950">{{ $rupiah($villa->price_per_night) }}<span class="text-xs font-normal text-palm-900/55"> / malam</span></span>
-                            </p>
-                            <a href="{{ route('villa.detail', $villa->id) }}" class="inline-flex items-center rounded-full bg-palm-950 px-5 py-2.5 text-xs font-semibold text-sand-50 transition hover:bg-black">
-                                Lihat villa<span class="sr-only"> {{ $villa->name }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </article>
+                <x-villa-card :villa="$villa" class="w-[18.5rem] flex-shrink-0 snap-start sm:w-[22rem]" />
             @endforeach
         </div>
         @if($topVillas->count() > 1)
