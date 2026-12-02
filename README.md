@@ -1,0 +1,43 @@
+# Bali Villa (Next.js + Supabase)
+
+Situs sewa villa privat di Bali, versi Next.js + Supabase untuk dideploy di Vercel. Versi sebelumnya
+(Laravel) ada di [pratamaiyan/bali_villa](https://github.com/pratamaiyan/bali_villa); migrasinya dikerjakan
+bertahap, dan situs Laravel tetap dipakai sampai versi ini selesai.
+
+## Menjalankan di komputer
+
+1. Node.js 22.13 atau lebih baru (Next.js 16 butuh minimal 20.9).
+2. `npm install`
+3. Salin `.env.example` menjadi `.env.local`, lalu isi nilainya dari dashboard Supabase.
+4. Terapkan skema database ke Supabase:
+   ```bash
+   npm run db:migrate              # lihat migrasi yang belum dijalankan
+   npm run db:migrate -- --apply   # jalankan
+   ```
+5. Pindahkan data dari MySQL Laravel (sekali saja):
+   ```bash
+   npm run data:migrate             # simulasi: apa yang akan dipindahkan dan masalah datanya
+   npm run data:migrate -- --apply  # pindahkan
+   ```
+6. `npm run dev`, lalu buka http://localhost:3000
+
+## Struktur
+
+- `supabase/migrations/`: skema database (SQL), dijalankan berurutan oleh `npm run db:migrate`
+- `scripts/`: skrip skema dan pemindahan data; memakai `DATABASE_URL`, bukan bagian dari aplikasi
+- `src/lib/supabase/admin.ts`: klien Supabase khusus server
+
+## Keamanan data
+
+Aplikasi mengakses database hanya dari server, dengan `SUPABASE_SECRET_KEY`. Semua tabel memakai RLS
+tanpa policy dan tidak memberi izin ke role `anon`/`authenticated`, jadi publishable key yang terlihat di
+browser tidak bisa membaca data pesanan tamu. `SUPABASE_SECRET_KEY` dan `DATABASE_URL` tidak boleh
+di-commit atau dipakai di komponen klien.
+
+## Tahapan migrasi
+
+- [x] Tahap 1: proyek Next.js, skema Supabase, skrip pemindahan data
+- [ ] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak)
+- [ ] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak
+- [ ] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
+- [ ] Tahap 5: transisi halaman, tes, deploy ke Vercel
