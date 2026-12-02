@@ -1,26 +1,249 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Palet dan token yang sama dengan situs Laravel (layouts/_head.blade.php) */
+@theme {
+  --color-palm-50: #f1f7f4;
+  --color-palm-100: #dcece4;
+  --color-palm-200: #bbd9cb;
+  --color-palm-300: #8fbfa9;
+  --color-palm-400: #5fa085;
+  --color-palm-500: #3d8269;
+  --color-palm-600: #2d6954;
+  --color-palm-700: #255443;
+  --color-palm-800: #1f4337;
+  --color-palm-900: #1a382e;
+  --color-palm-950: #0d201a;
+
+  --color-clay-50: #fdf5f1;
+  --color-clay-100: #fae8df;
+  --color-clay-200: #f4cdb9;
+  --color-clay-300: #ecab8b;
+  --color-clay-400: #e18560;
+  --color-clay-500: #d56a42;
+  --color-clay-600: #c0532f;
+  --color-clay-700: #a04127;
+
+  --color-sand-50: #fbf9f5;
+  --color-sand-100: #f5f0e6;
+  --color-sand-200: #ebe2cf;
+  --color-sand-300: #dccdae;
+
+  --shadow-soft: 0 1px 2px rgba(26, 56, 46, 0.05), 0 8px 24px -8px rgba(26, 56, 46, 0.12);
+  --shadow-lift: 0 2px 4px rgba(26, 56, 46, 0.06), 0 20px 40px -12px rgba(26, 56, 46, 0.22);
 }
 
+/* Font dari next/font (variabelnya dipasang di <html>, lihat app/layout.tsx) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  /* Angka bawaan huruf judul bisa naik-turun (old-style); samakan tingginya */
+  .font-display {
+    font-variant-numeric: lining-nums;
+  }
+  /* Teks panjang tanpa spasi (email, nama) tidak merusak layout */
+  h1,
+  h2,
+  h3,
+  p,
+  td,
+  dd {
+    overflow-wrap: break-word;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/*
+  Animasi di dalam halaman (dijalankan components/motion.tsx). Atribut yang dipakai:
+  - data-reveal[="mist|zoom|left|fade"]  muncul saat masuk layar; elemen yang masuk bersamaan bergiliran.
+    Jangan dipasang pada <img>, pada elemen yang punya transform/opacity sendiri, atau pembungkus elemen fixed.
+  - data-reveal-delay="ms"  jeda tambahan, hanya saat halaman baru dibuka
+  - data-count  angka di dalam elemen data-reveal dihitung naik dari 0; isinya harus teks saja
+  - data-bar    batang di dalam elemen data-reveal tumbuh dari kiri; urutan lewat --bar-i
+  - data-intro[="mist"]  animasi masuk saat halaman dibuka; jeda lewat style --intro
+  - data-kenburns[="soft"]  foto besar perlahan mengecilkan zoom setelah termuat
+  - data-read  tiap <span> anaknya (satu kata) menyala mengikuti posisinya di layar (scroll-driven)
+  - data-slide-up, data-menu: efek kecil, lihat di bawah
+  Keadaan tersembunyi hanya berlaku bila <html> punya atribut data-motion (dipasang skrip di <head>),
+  jadi tanpa JavaScript semua konten tetap tampil. Semua gerakan mati saat "kurangi gerakan" aktif.
+*/
+:root {
+  --bv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion] [data-reveal] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  html[data-motion] [data-reveal="mist"] {
+    transform: translateY(16px);
+    filter: blur(8px);
+  }
+  html[data-motion] [data-reveal="zoom"] {
+    transform: scale(0.94);
+  }
+  html[data-motion] [data-reveal="left"] {
+    transform: translateX(-28px);
+  }
+  html[data-motion] [data-reveal="fade"] {
+    transform: none;
+  }
+  html[data-motion] [data-reveal][data-shown] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 0.8s var(--bv-ease) var(--reveal-delay, 0ms),
+      transform 1s var(--bv-ease) var(--reveal-delay, 0ms),
+      filter 0.8s var(--bv-ease) var(--reveal-delay, 0ms);
+  }
+
+  html[data-motion] [data-reveal] [data-bar] {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  html[data-motion] [data-reveal][data-shown] [data-bar] {
+    transform: none;
+    transition: transform 1.1s var(--bv-ease) calc(var(--reveal-delay, 0ms) + 200ms + var(--bar-i, 0) * 80ms);
+  }
+
+  html[data-motion] [data-intro] {
+    animation: bv-rise 1s var(--bv-ease) var(--intro, 0ms) backwards;
+  }
+  html[data-motion] [data-intro="mist"] {
+    animation-name: bv-rise-mist;
+    animation-duration: 1.1s;
+  }
+  html[data-motion] .hero-word {
+    display: inline-block;
+  }
+
+  html[data-motion] img[data-img="loading"] {
+    opacity: 0;
+  }
+  html[data-motion] img[data-img="in"] {
+    transition:
+      opacity 0.9s ease,
+      transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  html[data-motion] img[data-img="in"]:is([data-kenburns]) {
+    transition: opacity 0.9s ease;
+  }
+
+  html[data-motion] img[data-kenburns]:not([data-loaded]) {
+    transform: scale(1.12);
+  }
+  html[data-motion] img[data-kenburns="soft"]:not([data-loaded]) {
+    transform: scale(1.06);
+  }
+  html[data-motion] img[data-kenburns][data-loaded] {
+    animation: bv-kenburns 2.8s var(--bv-ease) backwards;
+  }
+  html[data-motion] img[data-kenburns="soft"][data-loaded] {
+    animation-name: bv-kenburns-soft;
+    animation-duration: 1.8s;
+  }
+
+  html[data-motion] [data-slide-up] {
+    animation: bv-slide-up 0.7s var(--bv-ease) 0.5s backwards;
+  }
+  html[data-motion] [data-menu] > * {
+    animation: bv-drop 0.45s var(--bv-ease) calc(var(--i, 0) * 45ms + 60ms) backwards;
+  }
+
+  [data-site-header] {
+    transition:
+      box-shadow 0.35s ease,
+      background-color 0.35s ease;
+  }
+}
+
+/* Di layar HP efek kabut tanpa blur: blur adalah bagian terberat bagi GPU ponsel */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  html[data-motion] [data-reveal="mist"] {
+    filter: none;
+  }
+}
+
+/* Teks terbaca saat discroll; kata yang sudah terlewat tetap penuh */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-motion] [data-read] > span {
+      display: inline-block;
+      animation: bv-read linear both;
+      animation-timeline: view();
+      animation-range: cover 5% cover 38%;
+    }
+  }
+}
+
+/* Navbar setelah halaman discroll */
+[data-site-header][data-scrolled] {
+  background-color: rgb(251 249 245 / 0.94);
+  box-shadow:
+    0 1px 0 rgba(26, 56, 46, 0.04),
+    0 10px 30px -14px rgba(26, 56, 46, 0.28);
+}
+
+@media print {
+  html[data-motion] [data-reveal],
+  html[data-motion] [data-reveal] [data-bar] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  html[data-motion] [data-read] > span {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@keyframes bv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes bv-rise-mist {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(10px);
+  }
+}
+@media (max-width: 767px) {
+  @keyframes bv-rise-mist {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+}
+@keyframes bv-kenburns {
+  from {
+    transform: scale(1.12);
+  }
+}
+@keyframes bv-kenburns-soft {
+  from {
+    transform: scale(1.06);
+  }
+}
+@keyframes bv-slide-up {
+  from {
+    transform: translateY(120%);
+  }
+}
+@keyframes bv-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes bv-read {
+  from {
+    opacity: 0.2;
+  }
 }

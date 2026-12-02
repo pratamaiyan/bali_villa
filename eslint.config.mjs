@@ -5,6 +5,13 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Foto memakai <img> biasa dengan ukuran yang diminta langsung ke Unsplash/Pexels (src/lib/photo.ts),
+      // sehingga tidak memakai kuota optimasi gambar Vercel.
+      "@next/next/no-img-element": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

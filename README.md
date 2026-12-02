@@ -37,7 +37,7 @@ di-commit atau dipakai di komponen klien.
 ## Tahapan migrasi
 
 - [x] Tahap 1: proyek Next.js, skema Supabase, skrip pemindahan data
-- [ ] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak)
+- [x] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak); formulir belum mengirim
 - [ ] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak
 - [ ] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
 - [ ] Tahap 5: transisi halaman, tes, deploy ke Vercel
