@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 const LINKS = [
   { label: "Beranda", href: "/", active: (path: string) => path === "/" },
@@ -11,8 +11,24 @@ const LINKS = [
   { label: "Kontak", href: "/contact", active: (path: string) => path === "/contact" },
 ];
 
+/**
+ * Navbar dengan penanda halaman aktif. Alamat halaman (usePathname) di route dinamis seperti /pesanan/[kode]
+ * baru diketahui saat dibuka, jadi dibaca di dalam Suspense; sementara itu tampil navbar tanpa penanda.
+ * Di halaman statis alamatnya sudah diketahui saat build, jadi navbar lengkap ikut tersusun.
+ */
 export function Navbar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavbarView pathname="" />}>
+      <CurrentNavbar />
+    </Suspense>
+  );
+}
+
+function CurrentNavbar() {
+  return <NavbarView pathname={usePathname()} />;
+}
+
+function NavbarView({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
 

@@ -264,7 +264,7 @@ export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
             </div>
           </div>
 
-          <BookingCard pricePerNight={villa.pricePerNight} capacity={villa.capacity} />
+          <BookingCard villaId={villa.id} pricePerNight={villa.pricePerNight} capacity={villa.capacity} />
         </div>
 
         {related.length > 0 && (

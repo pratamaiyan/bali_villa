@@ -29,6 +29,10 @@ const PRESETS: Record<string, { keyframes: Keyframe[]; options: KeyframeAnimatio
     keyframes: [{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: 0.4 }, { transform: "scale(1)" }],
     options: { duration: 450, easing: "cubic-bezier(.34, 1.56, .64, 1)" },
   },
+  star: {
+    keyframes: [{ transform: "scale(1)" }, { transform: "scale(1.3) rotate(-10deg)", offset: 0.4 }, { transform: "scale(.92)", offset: 0.7 }, { transform: "scale(1)" }],
+    options: { duration: 550, easing: EASE },
+  },
 };
 
 /** Animasi singkat yang dipicu komponen (mis. total harga berdenyut saat berubah) */

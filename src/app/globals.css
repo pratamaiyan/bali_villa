@@ -64,7 +64,7 @@
   - data-intro[="mist"]  animasi masuk saat halaman dibuka; jeda lewat style --intro
   - data-kenburns[="soft"]  foto besar perlahan mengecilkan zoom setelah termuat
   - data-read  tiap <span> anaknya (satu kata) menyala mengikuti posisinya di layar (scroll-driven)
-  - data-slide-up, data-menu: efek kecil, lihat di bawah
+  - data-slide-up, data-menu, data-shine, data-check-draw, data-ping: efek kecil, lihat di bawah
   Keadaan tersembunyi hanya berlaku bila <html> punya atribut data-motion (dipasang skrip di <head>),
   jadi tanpa JavaScript semua konten tetap tampil. Semua gerakan mati saat "kurangi gerakan" aktif.
 */
@@ -151,6 +151,28 @@
   }
   html[data-motion] [data-menu] > * {
     animation: bv-drop 0.45s var(--bv-ease) calc(var(--i, 0) * 45ms + 60ms) backwards;
+  }
+
+  /* Kilau sekali lewat pada kotak penting (kode pesanan) */
+  html[data-motion] [data-reveal][data-shown][data-shine]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+    transform: translateX(-101%);
+    animation: bv-sweep 1s var(--bv-ease) calc(var(--reveal-delay, 0ms) + 600ms) forwards;
+    pointer-events: none;
+  }
+
+  /* Tanda centang tergambar, lalu denyut lembut di belakangnya */
+  html[data-motion] [data-check-draw] path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.05;
+    animation: bv-draw 0.7s var(--bv-ease) 0.55s forwards;
+  }
+  html[data-motion] [data-ping] {
+    animation: bv-ping 1.6s cubic-bezier(0, 0, 0.2, 1) 0.8s 2;
   }
 
   [data-site-header] {
@@ -240,6 +262,26 @@
   from {
     opacity: 0;
     transform: translateY(-8px);
+  }
+}
+@keyframes bv-sweep {
+  to {
+    transform: translateX(101%);
+  }
+}
+@keyframes bv-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bv-ping {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
   }
 }
 @keyframes bv-read {

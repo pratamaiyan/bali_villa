@@ -51,3 +51,31 @@ export function formatDate(iso: string): string {
 export function formatRating(value: number): string {
   return value.toFixed(1);
 }
+
+// Tanggal menginap tersimpan sebagai YYYY-MM-DD (tanpa jam), jadi diformat apa adanya dalam UTC
+const stayDate = {
+  short: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }),
+  long: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }),
+  weekday: new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" }),
+};
+
+/** Tanggal menginap: short "05 Des 2026", long "05 Desember 2026", weekday "Sabtu" */
+export function formatStayDate(date: string, style: keyof typeof stayDate = "short"): string {
+  return stayDate[style].format(new Date(`${date}T00:00:00Z`)).replace(/\./g, "");
+}
+
+const dateTime = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "Asia/Makassar",
+});
+
+/** Waktu dalam jam Bali, mis. "02 Des 2026, 14.05" */
+export function formatDateTime(iso: string): string {
+  const parts = Object.fromEntries(dateTime.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  return `${parts.day} ${String(parts.month).replace(/\./g, "")} ${parts.year}, ${parts.hour}.${parts.minute}`;
+}

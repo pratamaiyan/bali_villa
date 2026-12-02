@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ContactForm, MapEmbed, OfficeHours, type HourRow } from "@/components/contact-parts";
+import { ContactForm } from "@/components/contact-form";
+import { MapEmbed, OfficeHours, type HourRow } from "@/components/contact-parts";
 import { Icon } from "@/components/icon";
+import { CONTACT_SUBJECTS, WA_LINK } from "@/lib/contact";
 import { unsplash } from "@/lib/photo";
 
 export const metadata: Metadata = { title: "Hubungi Kami" };
@@ -12,7 +14,6 @@ const WHATSAPP = { label: "+62 812-3456-7890", tel: "+6281234567890" };
 const OFFICE_PHONE = { label: "(0361) 999-888", tel: "+62361999888" };
 const EMAIL = "info@balivilla.com";
 const ADDRESS = ["Jalan Raya Ubud No. 123", "Ubud, Gianyar", "Bali 80571"];
-const WA_LINK = `https://wa.me/6281234567890?text=${encodeURIComponent("Halo Bali Villa, saya ingin bertanya tentang villa.")}`;
 const MAPS_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${ADDRESS.join(", ")}, Indonesia`)}`;
 // Peta OpenStreetMap di sekitar Jalan Raya Ubud (tidak butuh kunci API)
 const MAP_EMBED = "https://www.openstreetmap.org/export/embed.html?bbox=115.2525%2C-8.5139%2C115.2725%2C-8.4999&layer=mapnik&marker=-8.5069%2C115.2625";
@@ -24,13 +25,6 @@ const HOURS: HourRow[] = [
   { label: "Minggu", days: [7], hours: null },
 ];
 
-const SUBJECTS: [string, string][] = [
-  ["booking", "Pertanyaan pemesanan"],
-  ["partnership", "Kerja sama"],
-  ["complaint", "Keluhan"],
-  ["feedback", "Feedback & saran"],
-  ["other", "Lainnya"],
-];
 // Contoh isi pesan, berganti mengikuti topik yang dipilih
 const HINTS: Record<string, string> = {
   "": "Tulis pertanyaan Anda. Bila tentang pesanan yang sudah ada, sertakan kode pesanannya (BV-…).",
@@ -101,8 +95,8 @@ const FAQ: [question: string, answer: React.ReactNode][] = [
 // Form dengan topik yang dipilihkan lewat ?subjek= (mis. dari "Kode hilang?" di Cek Pesanan)
 async function PresetContactForm({ searchParams }: { searchParams: PageProps<"/contact">["searchParams"] }) {
   const subjek = (await searchParams).subjek;
-  const preset = typeof subjek === "string" && SUBJECTS.some(([key]) => key === subjek) ? subjek : "";
-  return <ContactForm subjects={SUBJECTS} hints={HINTS} preset={preset} />;
+  const preset = typeof subjek === "string" && CONTACT_SUBJECTS.some(([key]) => key === subjek) ? subjek : "";
+  return <ContactForm hints={HINTS} preset={preset} />;
 }
 
 export default function ContactPage({ searchParams }: PageProps<"/contact">) {
@@ -200,7 +194,7 @@ export default function ContactPage({ searchParams }: PageProps<"/contact">) {
 
           {/* Tujuan #kirim-pesan: tombol di atas, FAQ, dan "Kode hilang?" langsung mendarat di form */}
           <div id="kirim-pesan" className="scroll-mt-28 lg:col-span-7 lg:border-l lg:border-palm-900/10 lg:pl-10">
-            <Suspense fallback={<ContactForm subjects={SUBJECTS} hints={HINTS} preset="" />}>
+            <Suspense fallback={<ContactForm hints={HINTS} preset="" />}>
               <PresetContactForm searchParams={searchParams} />
             </Suspense>
           </div>

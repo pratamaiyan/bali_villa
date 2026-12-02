@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer";
 import { Motion } from "@/components/motion";
 import { Navbar } from "@/components/navbar";
@@ -30,7 +31,9 @@ export default function NotFound() {
         </section>
       </main>
       <Footer />
-      <Motion />
+      <Suspense fallback={null}>
+        <Motion />
+      </Suspense>
     </>
   );
 }

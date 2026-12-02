@@ -8,7 +8,8 @@ bertahap, dan situs Laravel tetap dipakai sampai versi ini selesai.
 
 1. Node.js 22.13 atau lebih baru (Next.js 16 butuh minimal 20.9).
 2. `npm install`
-3. Salin `.env.example` menjadi `.env.local`, lalu isi nilainya dari dashboard Supabase.
+3. Salin `.env.example` menjadi `.env.local`, lalu isi nilainya dari dashboard Supabase. `BOOKING_COOKIE_SECRET`
+   diisi teks acak (perintah pembuatnya ada di `.env.example`).
 4. Terapkan skema database ke Supabase:
    ```bash
    npm run db:migrate              # lihat migrasi yang belum dijalankan
@@ -37,7 +38,7 @@ di-commit atau dipakai di komponen klien.
 ## Tahapan migrasi
 
 - [x] Tahap 1: proyek Next.js, skema Supabase, skrip pemindahan data
-- [x] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak); formulir belum mengirim
-- [ ] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak
+- [x] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak)
+- [x] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak (dengan pembatas kiriman)
 - [ ] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
 - [ ] Tahap 5: transisi halaman, tes, deploy ke Vercel

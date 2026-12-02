@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Carousel } from "@/components/carousel";
+import { HomeContactForm } from "@/components/contact-form";
 import { HeroSearch } from "@/components/hero-search";
 import { VillaCard } from "@/components/villa-card";
 import { getActiveVillas, getReviews, getReviewSummary } from "@/lib/data";
 import { areaOf, areaPhrase, formatRating } from "@/lib/format";
 import { mdCols } from "@/lib/grid";
+import { WA_LINK } from "@/lib/contact";
 import { unsplash } from "@/lib/photo";
 import { AREA_INFO, buildAreas } from "@/lib/villa";
 
@@ -51,10 +53,7 @@ const GALLERY_PLACE = [
 // Susunan bento (tinggi-kecil-kecil-tinggi) hanya pas untuk empat ubin
 const TILE_PLACE = ["md:row-span-2", "md:col-start-2 md:row-start-1", "md:col-start-2 md:row-start-2", "md:col-start-3 md:row-span-2 md:row-start-1"];
 
-const WA_LINK = `https://wa.me/6281234567890?text=${encodeURIComponent("Halo Bali Villa, saya ingin bertanya tentang villa.")}`;
 const heading = "text-center text-3xl font-light tracking-tight text-palm-950 sm:text-4xl";
-const field =
-  "w-full rounded-xl border border-palm-900/15 bg-white px-4 py-3 text-sm text-palm-950 placeholder:text-palm-900/35 transition focus:border-palm-700 focus:outline-hidden focus:ring-4 focus:ring-palm-500/10";
 const upRight = (
   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" />
@@ -353,37 +352,7 @@ export default async function HomePage() {
           <div className="p-6 sm:p-10 lg:p-14">
             <h2 className="text-3xl font-semibold tracking-tight text-palm-950">Hubungi kami</h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-palm-900/70">Ada pertanyaan sebelum memesan? Tulis di sini, kami balas lewat email dalam satu hari kerja.</p>
-            {/* TODO tahap 3: kirim ke Server Action (simpan ke contact_messages) */}
-            <form className="mt-8 space-y-5" aria-describedby="hubungi-catatan">
-              <div>
-                <label htmlFor="k-name" className="mb-1.5 block text-xs font-semibold text-palm-950">
-                  Nama <span className="text-clay-600" aria-hidden="true">*</span>
-                </label>
-                <input id="k-name" name="name" type="text" maxLength={100} autoComplete="name" required placeholder="Nama lengkap" className={field} />
-              </div>
-              <div>
-                <label htmlFor="k-email" className="mb-1.5 block text-xs font-semibold text-palm-950">
-                  Email <span className="text-clay-600" aria-hidden="true">*</span>
-                </label>
-                <input id="k-email" name="email" type="email" maxLength={150} autoComplete="email" required placeholder="nama@email.com" className={field} />
-              </div>
-              <div>
-                <label htmlFor="k-message" className="mb-1.5 block text-xs font-semibold text-palm-950">
-                  Pesan <span className="text-clay-600" aria-hidden="true">*</span>
-                </label>
-                <textarea id="k-message" name="message" rows={5} minLength={10} maxLength={3000} required placeholder="Tulis pertanyaan Anda" className={field} />
-              </div>
-              <button type="submit" disabled className="inline-flex items-center justify-center rounded-full bg-palm-950 px-8 py-3.5 text-sm font-semibold text-sand-50 transition hover:bg-black disabled:opacity-60">
-                Kirim pesan
-              </button>
-              <p id="hubungi-catatan" className="text-xs text-palm-900/55">
-                Pengiriman pesan dari versi baru ini belum aktif. Sementara itu, hubungi kami lewat{" "}
-                <a href={WA_LINK} target="_blank" rel="noopener" className="font-semibold text-palm-800 underline underline-offset-4">
-                  WhatsApp
-                </a>
-                .
-              </p>
-            </form>
+            <HomeContactForm />
           </div>
           <div className="relative min-h-[16rem] lg:min-h-full">
             <img src={unsplash("1583037189850-1921ae7c6c22", 1000, 1200)} alt="Kolam renang di antara pohon kelapa" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
