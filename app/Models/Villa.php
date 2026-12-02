@@ -42,6 +42,54 @@ class Villa extends Model
         'rating' => 'decimal:2',
     ];
 
+    /** Situs foto yang bisa mengubah ukuran lewat parameter URL. */
+    private const RESIZABLE_PHOTO_HOSTS = ['images.unsplash.com', 'images.pexels.com'];
+
+    /**
+     * URL foto villa selebar $width piksel. Admin boleh menempelkan URL apa saja, dan foto asli Pexels
+     * bisa sebesar 8000px / 9 MB; foto sebesar itu membuat halaman tersendat saat dibuka karena browser
+     * harus men-decode-nya. Unsplash dan Pexels mengecilkan foto lewat parameter URL, jadi untuk keduanya
+     * diminta selebar yang dibutuhkan. URL dari situs lain dikembalikan apa adanya.
+     */
+    public function photoUrl(int $width): ?string
+    {
+        $url = trim((string) $this->image_url);
+        if ($url === '') {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+        if (! in_array($host, self::RESIZABLE_PHOTO_HOSTS, true) || ! isset($parts['scheme'])) {
+            return $url;
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+        // Tinggi dan lebar lama dibuang: hanya lebar baru yang dipakai, perbandingan sisi foto tetap
+        unset($query['w'], $query['h'], $query['width'], $query['height'], $query['dpr']);
+        $query = $host === 'images.pexels.com'
+            ? array_merge($query, ['auto' => 'compress', 'cs' => 'tinysrgb', 'w' => $width])
+            : array_merge($query, ['auto' => 'format', 'q' => 70, 'w' => $width]);
+
+        return $parts['scheme'].'://'.$parts['host'].($parts['path'] ?? '').'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Isi atribut srcset untuk foto villa, atau null bila fotonya dari situs yang tidak bisa
+     * mengubah ukuran (cukup src biasa).
+     *
+     * @param  list<int>  $widths
+     */
+    public function photoSrcset(array $widths): ?string
+    {
+        $host = strtolower((string) parse_url(trim((string) $this->image_url), PHP_URL_HOST));
+        if (! in_array($host, self::RESIZABLE_PHOTO_HOSTS, true)) {
+            return null;
+        }
+
+        return collect($widths)->map(fn (int $width) => $this->photoUrl($width)." {$width}w")->join(', ');
+    }
+
     /**
      * Fasilitas sebagai daftar teks. Kolom amenities bisa berisi array JSON, string JSON
      * ("WiFi, AC, Kolam Renang" dari form admin), atau teks biasa dari sebelum cast json dipakai.

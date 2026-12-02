@@ -5,13 +5,16 @@
     $rated = $villa->review_count > 0 && (float) $villa->rating > 0;
     $area = preg_replace('/,\s*Bali$/i', '', trim((string) $villa->location));
     $url = route('villa.detail', $villa->id);
+    // Foto seukuran kartu, bukan foto asli (bisa ribuan piksel); lihat Villa::photoUrl()
+    $photoSrcset = $villa->photoSrcset([480, 800, 1200]);
 @endphp
 <article {{ $attributes->merge(['class' => 'relative flex flex-col rounded-[20px] border border-sand-200 bg-white p-3']) }}>
     {{-- data-villa-photo: foto ini berpindah ke halaman detail saat transisi (layouts/_page-transition).
          Tautan foto disembunyikan dari pembaca layar dan tab; tautan utamanya tombol "Lihat villa". --}}
     <a href="{{ $url }}" class="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-sand-200" data-villa-photo="{{ $villa->id }}" tabindex="-1" aria-hidden="true">
         @if($villa->image_url)
-            <img src="{{ $villa->image_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
+            <img src="{{ $villa->photoUrl(800) }}" @if($photoSrcset) srcset="{{ $photoSrcset }}" sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" @endif
+                 alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
         @else
             <span class="flex h-full w-full items-center justify-center text-palm-900/30">
                 <svg class="h-12 w-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>

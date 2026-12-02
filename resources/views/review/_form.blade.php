@@ -18,7 +18,7 @@
 
     <!-- Villa -->
     <div class="mt-8 flex items-center gap-5 border-y border-sand-200 py-4" data-reveal>
-        <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}" class="aspect-[3/2] w-28 flex-shrink-0 rounded-card object-cover">
+        <img src="{{ $villa->photoUrl(320) }}" alt="{{ $villa->name }}" decoding="async" class="aspect-[3/2] w-28 flex-shrink-0 rounded-card object-cover">
         <div class="min-w-0">
             <h3 class="truncate font-display text-2xl font-medium text-palm-950">{{ $villa->name }}</h3>
             <p class="text-sm text-palm-900/60">{{ $villa->location }}</p>

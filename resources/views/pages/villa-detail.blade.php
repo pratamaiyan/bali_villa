@@ -68,7 +68,10 @@
     <!-- Foto utama -->
     <div class="relative mt-5 overflow-hidden rounded-[28px] bg-palm-900" data-villa-photo="{{ $villa->id }}">
         {{-- Ken burns lembut: mulai dari zoom kartu yang disorot, lalu mengendap (lihat layouts/_motion) --}}
-        <img src="{{ $villa->image_url }}" alt="{{ $villa->name }}"
+        {{-- Foto selebar banner, bukan foto asli (bisa ribuan piksel); lihat Villa::photoUrl() --}}
+        @php $heroSrcset = $villa->photoSrcset([800, 1200, 1600, 2000]); @endphp
+        <img src="{{ $villa->photoUrl(1600) }}" @if($heroSrcset) srcset="{{ $heroSrcset }}" sizes="(min-width: 1280px) 1216px, 100vw" @endif
+             alt="{{ $villa->name }}" fetchpriority="high" decoding="async"
              class="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[34rem]"
              onerror="this.style.display='none'" data-kenburns="soft">
         <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-palm-950/80 via-palm-950/15 to-transparent"></div>
