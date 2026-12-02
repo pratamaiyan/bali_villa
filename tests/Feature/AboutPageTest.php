@@ -175,13 +175,14 @@ class AboutPageTest extends TestCase
         $this->assertStringContainsString('lg:grid-cols-3', $html);
     }
 
-    public function test_team_uses_initials_instead_of_clipart(): void
+    public function test_team_section_was_removed(): void
     {
         $html = $this->get(route('about'))->assertOk()->getContent();
         $text = $this->text($html);
 
-        foreach ([['Budi Santoso', 'BS'], ['Siti Nurhaliza', 'SN'], ['Ahmad Wijaya', 'AW'], ['Maya Kusuma', 'MK']] as [$name, $initials]) {
-            $this->assertStringContainsString("{$initials} {$name}", $text);
+        // Permintaan pengguna: bagian "Orang-orang di balik Bali Villa" dihapus
+        foreach (['di balik Bali Villa', 'Budi Santoso', 'Siti Nurhaliza', 'Ahmad Wijaya', 'Maya Kusuma'] as $gone) {
+            $this->assertStringNotContainsString($gone, $text);
         }
         foreach (['manager', 'businesswoman', 'coding', 'blogger'] as $icon) {
             $this->assertStringNotContainsString("image/{$icon}.png", $html);

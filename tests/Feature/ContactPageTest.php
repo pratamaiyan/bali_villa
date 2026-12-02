@@ -35,34 +35,29 @@ class ContactPageTest extends TestCase
         return $this->text($this->get(route('contact'))->assertOk()->getContent());
     }
 
-    public function test_office_status_follows_bali_time(): void
-    {
-        // Selasa 1 Desember 2026
-        $this->assertStringContainsString('Kantor buka sekarang · sampai 18.00 WITA', $this->at('2026-12-01 10:00'));
-        $this->assertStringContainsString('Kantor buka sekarang', $this->at('2026-12-01 17:59'));
-        $this->assertStringContainsString('Kantor sedang tutup · buka lagi besok pukul 09.00 WITA', $this->at('2026-12-01 18:00'));
-        // Senin pagi sebelum buka
-        $this->assertStringContainsString('buka lagi hari ini pukul 09.00 WITA', $this->at('2026-12-07 07:00'));
-        // Jumat malam: Sabtu buka lebih siang
-        $this->assertStringContainsString('buka lagi besok pukul 10.00 WITA', $this->at('2026-12-04 20:00'));
-        // Sabtu sore: Minggu tutup, jadi buka lagi Senin
-        $this->assertStringContainsString('buka lagi Senin pukul 09.00 WITA', $this->at('2026-12-05 16:30'));
-        $this->assertStringContainsString('buka lagi besok pukul 09.00 WITA', $this->at('2026-12-06 12:00'));
-    }
-
-    public function test_status_uses_bali_time_not_the_server_timezone(): void
-    {
-        // 01.30 UTC = 09.30 WITA (Selasa): kantor sudah buka walau jam server masih dini hari
-        Carbon::setTestNow(Carbon::parse('2026-12-01 01:30', 'UTC'));
-
-        $text = $this->text($this->get(route('contact'))->assertOk()->getContent());
-        $this->assertStringContainsString('Kantor buka sekarang · sampai 18.00 WITA', $text);
-    }
-
     public function test_hours_mark_today(): void
     {
         $this->assertStringContainsString('Senin – Jumat Hari ini 09.00 – 18.00 Sabtu 10.00 – 16.00 Minggu Tutup Tamu yang sedang menginap 24 jam', $this->at('2026-12-01 10:00'));
         $this->assertStringContainsString('Senin – Jumat 09.00 – 18.00 Sabtu 10.00 – 16.00 Minggu Hari ini Tutup', $this->at('2026-12-06 10:00'));
+    }
+
+    public function test_today_follows_bali_time_not_the_server_timezone(): void
+    {
+        // Sabtu 17.00 UTC = Minggu 01.00 WITA: yang ditandai Minggu, walau jam server masih hari Sabtu
+        Carbon::setTestNow(Carbon::parse('2026-12-05 17:00', 'UTC'));
+
+        $text = $this->text($this->get(route('contact'))->assertOk()->getContent());
+        $this->assertStringContainsString('Sabtu 10.00 – 16.00 Minggu Hari ini Tutup', $text);
+    }
+
+    public function test_office_status_pill_was_removed(): void
+    {
+        // Permintaan pengguna: kapsul "Kantor buka sekarang / sedang tutup" di jam kantor dihapus
+        foreach (['2026-12-01 10:00', '2026-12-01 20:00'] as $time) {
+            $text = $this->at($time);
+            $this->assertStringNotContainsString('Kantor buka sekarang', $text);
+            $this->assertStringNotContainsString('Kantor sedang tutup', $text);
+        }
     }
 
     public function test_contact_channels_are_links(): void

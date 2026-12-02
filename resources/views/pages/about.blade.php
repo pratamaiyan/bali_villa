@@ -41,14 +41,6 @@
         ['Atur lewat Cek Pesanan', 'Cukup dengan email dan kode pesanan: lihat detail, batalkan bila rencana berubah, dan tulis ulasan setelah menginap.'],
     ];
 
-    $team = [
-        ['Budi Santoso', 'Founder & CEO', 'Entrepreneur berpengalaman dengan passion untuk pariwisata Bali.'],
-        ['Siti Nurhaliza', 'Head of Operations', 'Ahli manajemen villa dan layanan pelanggan.'],
-        ['Ahmad Wijaya', 'CTO', 'Mengembangkan platform Bali Villa dari nol.'],
-        ['Maya Kusuma', 'Marketing Manager', 'Berpengalaman panjang di industri perjalanan.'],
-    ];
-    $initialColors = ['bg-palm-900 text-white', 'bg-clay-500 text-white', 'bg-palm-200 text-palm-900', 'bg-sand-300 text-palm-950'];
-
     // Harga termurah versi ringkas untuk HP: [angka, satuan], hanya bila nilainya tetap persis
     // (400.000 -> 400 rb, 1.250.000 -> 1,25 jt); selain itu null dan harga ditulis lengkap.
     $compactPrice = null;
@@ -231,24 +223,6 @@
             @endforeach
         </ol>
     </div>
-</section>
-
-<!-- Tim -->
-<section class="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
-    <h2 class="{{ $heading }} text-center" data-reveal="mist">Orang-orang <span class="font-semibold">di balik Bali Villa</span></h2>
-    <p class="mx-auto mt-3 max-w-md text-center text-sm text-palm-900/60" data-reveal>Tim kecil yang bekerja dari kantor kami di Ubud.</p>
-    <ul role="list" class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        @foreach($team as [$name, $role, $bio])
-            <li class="flex flex-col items-center rounded-[20px] border border-sand-200 bg-white p-7 text-center" data-reveal>
-                <span class="flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold {{ $initialColors[$loop->index % count($initialColors)] }}" aria-hidden="true">
-                    {{ collect(explode(' ', $name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}
-                </span>
-                <h3 class="mt-4 font-semibold text-palm-950">{{ $name }}</h3>
-                <p class="mt-1 text-xs font-medium text-clay-600">{{ $role }}</p>
-                <p class="mt-3 text-sm leading-relaxed text-palm-900/70">{{ $bio }}</p>
-            </li>
-        @endforeach
-    </ul>
 </section>
 
 <!-- Ajakan: panel kaca di atas foto, seperti banner beranda -->

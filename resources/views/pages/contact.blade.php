@@ -22,22 +22,8 @@
     $hourRows = [['Senin – Jumat', [1, 2, 3, 4, 5]], ['Sabtu', [6]], ['Minggu', [7]]];
     $clock = fn (string $time) => str_replace(':', '.', $time);
 
+    // Baris "Hari ini" mengikuti hari di Bali, bukan zona waktu aplikasi (UTC)
     $now = now('Asia/Makassar');
-    $today = $hours[$now->dayOfWeekIso];
-    $isOpen = $today && $now->format('H:i') >= $today[0] && $now->format('H:i') < $today[1];
-    if ($isOpen) {
-        $status = 'sampai '.$clock($today[1]).' WITA';
-    } elseif ($today && $now->format('H:i') < $today[0]) {
-        $status = 'buka lagi hari ini pukul '.$clock($today[0]).' WITA';
-    } else {
-        for ($d = 1; $d <= 7; $d++) {
-            $day = $now->copy()->addDays($d);
-            if ($next = $hours[$day->dayOfWeekIso]) {
-                $status = 'buka lagi '.($d === 1 ? 'besok' : $day->locale('id')->translatedFormat('l')).' pukul '.$clock($next[0]).' WITA';
-                break;
-            }
-        }
-    }
 
     // Subjek bisa dipilihkan lewat tautan (?subjek=booking), mis. dari "Kode hilang?" di Cek Pesanan
     $subjects = \App\Models\ContactMessage::SUBJECTS;
@@ -247,20 +233,7 @@
             <h2 class="max-w-md text-3xl font-light leading-tight tracking-tight text-white sm:text-4xl" data-reveal="mist">Ada orang di kantor, <span class="font-semibold">enam hari seminggu.</span></h2>
             <p class="mt-4 max-w-md text-sm leading-relaxed text-sand-200/70" data-reveal>Semua jam dalam WITA (GMT+8), satu jam lebih cepat dari WIB. Pesan yang masuk di luar jam ini kami balas begitu kantor buka.</p>
 
-            {{-- Status dihitung dari jam Bali saat halaman dibuka --}}
-            <div class="mt-7" data-reveal>
-                <p class="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-sand-50">
-                    <span class="relative flex h-2 w-2 flex-shrink-0" aria-hidden="true">
-                        @if($isOpen)
-                            <span class="absolute inline-flex h-full w-full rounded-full bg-palm-300 opacity-70 motion-safe:animate-ping"></span>
-                        @endif
-                        <span @class(['relative inline-flex h-2 w-2 rounded-full', 'bg-palm-300' => $isOpen, 'bg-clay-300' => ! $isOpen])></span>
-                    </span>
-                    <span>{{ $isOpen ? 'Kantor buka sekarang' : 'Kantor sedang tutup' }} · {{ $status }}</span>
-                </p>
-            </div>
-
-            <dl class="mt-5 space-y-2">
+            <dl class="mt-8 space-y-2">
                 @foreach($hourRows as [$label, $days])
                     @php
                         $rowHours = $hours[$days[0]];
