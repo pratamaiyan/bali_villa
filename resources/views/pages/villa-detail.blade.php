@@ -24,8 +24,6 @@
     $rules = $toList($villa->rules, '/[\r\n]+/');
     $policy = trim((string) $villa->cancellation_policy);
 
-    $star = 'M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 00.95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 00-.36 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 00-1.18 0l-2.8 2.03c-.78.57-1.84-.2-1.54-1.12l1.07-3.29a1 1 0 00-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 00.95-.69l1.07-3.29z';
-
     $rupiah = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
     $reviewTotal = $reviews->count();
     $hasRating = $reviewTotal > 0;
@@ -80,9 +78,7 @@
                 <span class="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur">{{ $villa->location }}</span>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur">
                     @if($hasRating)
-                        <svg class="h-3.5 w-3.5 text-clay-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
-                        <span class="sr-only">Rating</span>
-                        {{ number_format($villa->rating, 1) }} dari {{ $villa->review_count }} ulasan
+                        Rating {{ number_format($villa->rating, 1) }} dari {{ $villa->review_count }} ulasan
                     @else
                         Belum ada ulasan
                     @endif
@@ -199,12 +195,7 @@
                     <div class="mt-5 grid gap-6 rounded-[20px] border border-sand-200 bg-white p-6 sm:grid-cols-[auto,1fr] sm:items-center sm:gap-10" data-reveal>
                         <div class="sm:px-4 sm:text-center">
                             <p class="text-6xl font-semibold leading-none tracking-tight text-palm-950">{{ number_format($villa->rating, 1) }}</p>
-                            <div class="mt-3 flex gap-0.5 sm:justify-center">
-                                @for($i = 1; $i <= 5; $i++)
-                                    <svg class="h-4 w-4 {{ $i <= round($villa->rating) ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
-                                @endfor
-                            </div>
-                            <p class="mt-2 text-xs text-palm-900/55">{{ $reviewTotal }} ulasan</p>
+                            <p class="mt-3 text-xs text-palm-900/55">dari 5 · {{ $reviewTotal }} ulasan</p>
                         </div>
                         <div class="space-y-2">
                             @foreach($distribution as $score => $count)
@@ -231,11 +222,7 @@
                                             <p class="text-xs text-palm-900/50">{{ $review->created_at->locale('id')->translatedFormat('d M Y') }}</p>
                                         </div>
                                     </div>
-                                    <div class="flex gap-0.5" aria-label="Rating {{ $review->rating }} dari 5">
-                                        @for($i = 1; $i <= 5; $i++)
-                                            <svg class="h-4 w-4 {{ $i <= $review->rating ? 'text-clay-500' : 'text-sand-300' }}" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ $star }}"/></svg>
-                                        @endfor
-                                    </div>
+                                    <span class="flex-shrink-0 whitespace-nowrap rounded-full bg-sand-100 px-3 py-1 text-xs font-semibold text-palm-950">Rating {{ (float) $review->rating }}/5</span>
                                 </div>
                                 @if($review->comment)
                                     <p class="mt-4 text-sm leading-relaxed text-palm-900/80">{{ $review->comment }}</p>
