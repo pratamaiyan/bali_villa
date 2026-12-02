@@ -82,13 +82,10 @@ class ContactPageTest extends TestCase
         $this->assertMatchesRegularExpression('/<div id="kirim-pesan"[^>]*>\s*<form method="POST"/', $html);
     }
 
-    public function test_only_pages_ending_in_a_band_have_the_footer_flush_against_it(): void
+    public function test_footer_keeps_its_margin_on_pages_ending_in_a_rounded_panel(): void
     {
-        foreach (['contact'] as $route) {
-            $this->assertStringContainsString('<footer class="bg-palm-950 text-sand-100">', $this->get(route($route))->getContent(), $route);
-        }
-
-        foreach (['home', 'about', 'booking.lookup', 'villas.index'] as $route) {
+        // Di branch ini tidak ada halaman yang diakhiri pita selebar layar, jadi tidak ada yang memakai footer-flush
+        foreach (['contact', 'home', 'about', 'booking.lookup', 'villas.index'] as $route) {
             $this->assertStringContainsString('<footer class="bg-palm-950 text-sand-100 mt-24">', $this->get(route($route))->getContent(), $route);
         }
     }

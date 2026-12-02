@@ -1,4 +1,4 @@
-{{-- Halaman yang diakhiri pita berwarna penuh (mis. Kontak) memberi @section('footer-flush') agar footer menempel tanpa jarak --}}
+{{-- Halaman yang diakhiri pita berwarna selebar layar memberi @section('footer-flush') agar footer menempel tanpa jarak --}}
 <footer @class(['bg-palm-950 text-sand-100', 'mt-24' => ! \Illuminate\Support\Facades\View::hasSection('footer-flush')])>
     <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 
