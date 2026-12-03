@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -38,7 +39,7 @@ export default async function VillasPage({ searchParams }: PageProps<"/villas">)
   const names = [...new Set(villas.map((villa) => areaOf(villa.location)).filter(Boolean))];
 
   return (
-    <>
+    <PageTransition>
       <section className="px-4 pt-6 sm:px-6 lg:px-8">
         <div className="relative isolate mx-auto flex min-h-[14rem] max-w-7xl items-end overflow-hidden rounded-[28px] bg-palm-900 px-6 py-9 sm:min-h-[17rem] sm:px-10">
           <img
@@ -64,7 +65,7 @@ export default async function VillasPage({ searchParams }: PageProps<"/villas">)
       <Suspense fallback={<ResultsFallback />}>
         <VillaResults villas={villas} searchParams={searchParams} />
       </Suspense>
-    </>
+    </PageTransition>
   );
 }
 

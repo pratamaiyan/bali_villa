@@ -12,7 +12,9 @@ This is Next.js 16.4 with `cacheComponents` and `partialPrefetching` on (`next.c
 
 ## Commands
 
-- `npm run dev`, `npm run build`, `npm run lint`
+- `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
+- `npm test` (Node's test runner through `tsx`, files in `tests/`; pure logic only, no database or network). One file: `node --conditions=react-server --import tsx --test tests/booking.test.ts`. `--conditions=react-server` lets tests import `server-only` modules.
+- `npm run smoke -- <url>`: read-only checks against a running site.
 - `npm run db:migrate [-- --apply]`: apply `supabase/migrations/*.sql` in name order; applied files are recorded in `app_private.schema_migrations`. Add schema changes as new migration files, never by editing an applied one.
 - `npm run admin:create -- email@contoh.com`: create an admin (Supabase Auth user plus `profiles` row), or reset that account's password. Asks for name and password.
 - `npm run data:migrate [-- --apply [--replace]]`: one-off copy from the Laravel MySQL database (read-only session; credentials from `MYSQL_URL` or `../balivilla/.env`). Without `--apply` it only reports.
@@ -27,6 +29,13 @@ Scripts read `.env.local` via `process.loadEnvFile` and connect with `DATABASE_U
 - Animations follow the Laravel `_motion` system: `data-reveal`, `data-intro`, `data-count`, `data-kenburns` and `data-read` are styled in `globals.css` and run by `components/motion.tsx`. A `<head>` script in `app/layout.tsx` sets `data-motion` on `<html>`, and a 4-second fail-safe removes it if `Motion` never starts. `Motion` finds new elements with a MutationObserver, because client navigation adds pages without a reload. When a page calls `notFound()`, React re-creates `<html>` and drops `data-motion`, so that 404 renders without entrance animations but stays fully visible.
 - Photos use plain `<img>` with sizes requested from Unsplash/Pexels (`src/lib/photo.ts`), not `next/image`, so they don't use Vercel's image-optimization quota. `@next/next/no-img-element` is off in `eslint.config.mjs` for that reason.
 - Tailwind v4 only generates classes whose full name appears in the source. Build column classes from a count with `mdCols()` / `lgCols()` (`src/lib/grid.ts`), not with template strings. Use v4 names: `bg-linear-to-*`, `outline-hidden`, `placeholder:text-*`, `shrink-0`, the `!` suffix, and `backdrop-blur-sm` for v3's bare `backdrop-blur`.
+## Page transitions
+
+- `components/page-transition.tsx` uses React's `<ViewTransition>`. Every guest `page.tsx` (and `not-found.tsx`) wraps its content in `<PageTransition>`; a new page needs it too, and it does nothing from a layout.
+- `VillaPhotoTransition` wraps the card photo (`villa-card.tsx`) and the detail hero, so the photo morphs between them. A page must not render two with the same villa id.
+- The CSS is at the end of `globals.css`. The morph layers need `overflow: clip`, otherwise `object-fit: cover` spills outside the frame.
+- Browser Back/Forward navigates without animation (React skips view transitions on popstate).
+
 ## Forms and guest bookings
 
 - Writes go through Server Actions in `src/app/actions/` (`bookings.ts`: create, lookup, cancel, review; `contact.ts`). They are ports of the Laravel controllers, with the same Indonesian validation messages. Forms use `useActionState` with `FormState` (`src/lib/form.ts`: field `errors`, submitted `values`, general `message`). React resets a form after its action runs, so inputs are uncontrolled with `defaultValue` taken from `state.values`, which keeps what the guest typed when validation fails. `useFocusFirstError` focuses the first `aria-invalid` field.

@@ -5,7 +5,7 @@ export const TEMPORARY_COOKIE = "bv_admin_sementara";
 
 type Options = Record<string, unknown> & { maxAge?: number; expires?: Date };
 
-export function sessionCookieOptions<T extends Options>(options: T, temporary: boolean): T {
+export function sessionCookieOptions<T extends Options>(options: T, temporary: boolean): T & { httpOnly: boolean; secure: boolean } {
   const secured = { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production" };
   // maxAge 0 adalah perintah hapus, jadi dibiarkan
   if (temporary && secured.maxAge !== 0) {

@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,7 +16,11 @@ export const metadata: Metadata = { title: "Detail Pesanan", robots: { index: fa
 // Pesanan tamu: hanya bisa dibuka oleh browser yang membuatnya atau yang sudah lewat Cek Pesanan
 // (cookie akses, lihat lib/booking-access.ts). Membaca cookie, jadi disusun saat halaman dibuka.
 export default function BookingPage({ params }: PageProps<"/pesanan/[code]">) {
-  return <Suspense fallback={<BookingFallback />}>{params.then(({ code }) => <BookingView code={decodeURIComponent(code).toUpperCase()} />)}</Suspense>;
+  return (
+    <PageTransition>
+      <Suspense fallback={<BookingFallback />}>{params.then(({ code }) => <BookingView code={decodeURIComponent(code).toUpperCase()} />)}</Suspense>
+    </PageTransition>
+  );
 }
 
 function BookingFallback() {

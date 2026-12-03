@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -14,11 +15,13 @@ export const metadata: Metadata = { title: "Ulasan", robots: { index: false, fol
 // Ulasan untuk satu pesanan: form baru bila belum ada ulasan (hanya pesanan selesai), form edit bila sudah ada
 export default function ReviewPage({ params }: PageProps<"/pesanan/[code]/ulasan">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-[36rem] max-w-2xl animate-pulse px-4 py-16" aria-busy="true" />}>
-      {params.then(({ code }) => (
-        <ReviewView code={decodeURIComponent(code).toUpperCase()} />
-      ))}
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<div className="mx-auto h-[36rem] max-w-2xl animate-pulse px-4 py-16" aria-busy="true" />}>
+        {params.then(({ code }) => (
+          <ReviewView code={decodeURIComponent(code).toUpperCase()} />
+        ))}
+      </Suspense>
+    </PageTransition>
   );
 }
 

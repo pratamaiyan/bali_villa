@@ -1,3 +1,4 @@
+import { PageTransition, VillaPhotoTransition } from "@/components/page-transition";
 import { POLICY_OPTIONS } from "@/lib/admin/villa-form";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
   const heroSrc = photoUrl(villa.imageUrl, 1600);
 
   return (
-    <>
+    <PageTransition>
       <section className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-palm-900/60" data-reveal="fade">
           <Link href="/" className="transition hover:text-palm-900">
@@ -77,32 +78,34 @@ export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
         </nav>
 
         {/* Foto utama */}
-        <div className="relative mt-5 overflow-hidden rounded-[28px] bg-palm-900" data-villa-photo={villa.id}>
-          {heroSrc && (
-            <img
-              src={heroSrc}
-              srcSet={photoSrcset(villa.imageUrl, [800, 1200, 1600, 2000])}
-              sizes="(min-width: 1280px) 1216px, 100vw"
-              alt={villa.name}
-              fetchPriority="high"
-              decoding="async"
-              className="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[34rem]"
-              data-kenburns="soft"
-            />
-          )}
-          {!heroSrc && <div className="h-[22rem] sm:h-[30rem] lg:h-[34rem]" />}
-          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-palm-950/80 via-palm-950/15 to-transparent" />
+        <VillaPhotoTransition id={villa.id}>
+          <div className="relative mt-5 overflow-hidden rounded-[28px] bg-palm-900" data-villa-photo={villa.id}>
+            {heroSrc && (
+              <img
+                src={heroSrc}
+                srcSet={photoSrcset(villa.imageUrl, [800, 1200, 1600, 2000])}
+                sizes="(min-width: 1280px) 1216px, 100vw"
+                alt={villa.name}
+                fetchPriority="high"
+                decoding="async"
+                className="h-[22rem] w-full object-cover sm:h-[30rem] lg:h-[34rem]"
+                data-kenburns="soft"
+              />
+            )}
+            {!heroSrc && <div className="h-[22rem] sm:h-[30rem] lg:h-[34rem]" />}
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-palm-950/80 via-palm-950/15 to-transparent" />
 
-          <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur-sm">{villa.location}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur-sm">
-                {hasRating ? `Rating ${formatRating(villa.rating)} dari ${villa.reviewCount} ulasan` : "Belum ada ulasan"}
-              </span>
+            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur-sm">{villa.location}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-palm-950 backdrop-blur-sm">
+                  {hasRating ? `Rating ${formatRating(villa.rating)} dari ${villa.reviewCount} ulasan` : "Belum ada ulasan"}
+                </span>
+              </div>
+              <h1 className="mt-4 max-w-4xl text-3xl font-bold uppercase leading-[1.05] tracking-tight text-balance text-white sm:text-5xl">{villa.name}</h1>
             </div>
-            <h1 className="mt-4 max-w-4xl text-3xl font-bold uppercase leading-[1.05] tracking-tight text-balance text-white sm:text-5xl">{villa.name}</h1>
           </div>
-        </div>
+        </VillaPhotoTransition>
 
         {/* Fakta: kartu angka seperti di beranda */}
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -292,6 +295,6 @@ export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
         )}
       </section>
 
-    </>
+    </PageTransition>
   );
 }

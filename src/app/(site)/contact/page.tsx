@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -109,7 +110,7 @@ export default function ContactPage({ searchParams }: PageProps<"/contact">) {
   const heroSrc = (w: number, h: number) => unsplash("1559628233-100c798642d4", w, h);
 
   return (
-    <>
+    <PageTransition>
       {/* Pembuka: banner foto membulat setinggi separuh layar; isinya hanya judul dan dua tombol */}
       <section className="px-4 pt-6 sm:px-6 lg:px-8">
         <div className="relative isolate mx-auto flex min-h-[19rem] max-w-7xl items-end overflow-hidden rounded-[28px] bg-palm-900 lg:min-h-[max(19rem,calc((100svh-72px)/2))]">
@@ -297,6 +298,6 @@ export default function ContactPage({ searchParams }: PageProps<"/contact">) {
           </div>
         </div>
       </section>
-    </>
+    </PageTransition>
   );
 }

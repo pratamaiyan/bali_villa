@@ -32,6 +32,42 @@ sign up"): akun admin hanya dibuat lewat skrip di atas.
 Email "pesanan disetujui" butuh `RESEND_API_KEY` (lihat `.env.example`). Tanpa kunci itu status pesanan tetap
 tersimpan, hanya emailnya tidak dikirim.
 
+## Memeriksa kode
+
+```bash
+npm run lint
+npm run typecheck
+npm test                                # logika murni; tidak menyentuh database atau mengirim email
+npm run smoke -- http://localhost:3000  # situs yang sedang berjalan (hanya membaca)
+```
+
+## Deploy ke Vercel
+
+1. Buat repository kosong di GitHub, lalu dari folder ini:
+   ```bash
+   git remote add origin https://github.com/NAMA/NAMA-REPO.git
+   git push -u origin main
+   ```
+2. Di [vercel.com](https://vercel.com): **Add New → Project**, pilih repository tadi. Preset-nya Next.js; pengaturan
+   build tidak perlu diubah.
+3. Sebelum menekan Deploy, isi **Environment Variables** (build membaca database, jadi harus sudah terisi):
+
+   | Nama | Isi |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | sama dengan `.env.local` |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | sama dengan `.env.local` |
+   | `SUPABASE_SECRET_KEY` | sama dengan `.env.local` |
+   | `BOOKING_COOKIE_SECRET` | teks acak **baru** (perintah pembuatnya ada di `.env.example`) |
+   | `RESEND_API_KEY`, `MAIL_FROM` | opsional, untuk email konfirmasi |
+   | `SITE_URL` | opsional, bila memakai domain sendiri |
+
+   `DATABASE_URL` dan `MYSQL_URL` hanya untuk skrip lokal; jangan diisi di Vercel.
+4. Deploy, lalu periksa: `npm run smoke -- https://nama-situs.vercel.app`.
+
+Fungsi server dijalankan di Singapura (`vercel.json`), satu wilayah dengan database. Skema database tidak
+dijalankan otomatis saat deploy: setelah menambah file di `supabase/migrations/`, jalankan
+`npm run db:migrate -- --apply` sebelum push.
+
 ## Struktur
 
 - `supabase/migrations/`: skema database (SQL), dijalankan berurutan oleh `npm run db:migrate`
@@ -51,4 +87,5 @@ di-commit atau dipakai di komponen klien.
 - [x] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak)
 - [x] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak (dengan pembatas kiriman)
 - [x] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
-- [ ] Tahap 5: transisi halaman, tes, deploy ke Vercel
+- [x] Tahap 5a: transisi halaman, tes, persiapan deploy
+- [ ] Tahap 5b: push ke GitHub dan deploy ke Vercel

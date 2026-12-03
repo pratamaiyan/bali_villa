@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -48,7 +49,7 @@ export default async function AboutPage() {
   const statCount = Number(villaCount > 0) + Number(areaEntries.length > 0) + Number(summary.average !== null) + Number(minPrice !== null);
 
   return (
-    <>
+    <PageTransition>
       {/* Pembuka: banner foto seperti beranda */}
       <section className="px-4 pt-6 sm:px-6 lg:px-8">
         <div className="relative isolate mx-auto flex min-h-[30rem] max-w-7xl items-end overflow-hidden rounded-[28px] bg-palm-900 lg:min-h-[34rem]">
@@ -296,6 +297,6 @@ export default async function AboutPage() {
           </div>
         </div>
       </section>
-    </>
+    </PageTransition>
   );
 }

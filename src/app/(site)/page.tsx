@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/page-transition";
 import Link from "next/link";
 import { Carousel } from "@/components/carousel";
 import { HomeContactForm } from "@/components/contact-form";
@@ -93,7 +94,7 @@ export default async function HomePage() {
   const sortedAreaNames = [...areaNames].sort((a, b) => a.localeCompare(b, "id"));
 
   return (
-    <>
+    <PageTransition>
       {/* Pembuka: foto dengan kolom cari */}
       <section className="px-4 pt-6 sm:px-6 lg:px-8">
         <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-palm-900">
@@ -359,6 +360,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-    </>
+    </PageTransition>
   );
 }

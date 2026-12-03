@@ -1,3 +1,4 @@
+import { VillaPhotoTransition } from "@/components/page-transition";
 import Link from "next/link";
 import { areaOf, formatRating, rupiah } from "@/lib/format";
 import { photoSrcset, photoUrl } from "@/lib/photo";
@@ -18,25 +19,27 @@ export function VillaCard({ villa, className = "", reveal = false }: { villa: Vi
       {...(reveal ? { "data-reveal": "" } : {})}
     >
       {/* Tautan foto disembunyikan dari pembaca layar dan tab; tautan utamanya tombol "Lihat villa" */}
-      <Link href={url} className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-sand-200" data-villa-photo={villa.id} tabIndex={-1} aria-hidden="true">
-        {src ? (
-          <img
-            src={src}
-            srcSet={photoSrcset(villa.imageUrl, [480, 800, 1200])}
-            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-palm-900/30">
-            <svg className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 11l9-7 9 7M5 10v10h14V10" />
-            </svg>
-          </span>
-        )}
-      </Link>
+      <VillaPhotoTransition id={villa.id}>
+        <Link href={url} className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-sand-200" data-villa-photo={villa.id} tabIndex={-1} aria-hidden="true">
+          {src ? (
+            <img
+              src={src}
+              srcSet={photoSrcset(villa.imageUrl, [480, 800, 1200])}
+              sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-palm-900/30">
+              <svg className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 11l9-7 9 7M5 10v10h14V10" />
+              </svg>
+            </span>
+          )}
+        </Link>
+      </VillaPhotoTransition>
       {rated && (
         // Di luar tautan foto (yang disembunyikan dari pembaca layar), agar rating tetap terbaca
         <span className="pointer-events-none absolute left-6 top-6 rounded-full bg-palm-950/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
