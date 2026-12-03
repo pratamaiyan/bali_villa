@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Next.js rewrite of the Bali Villa booking site, replacing the Laravel app in `../balivilla` (GitHub `pratamaiyan/bali_villa`), with Supabase Postgres as the database and Vercel as the host. The migration is staged (see the checklist in README.md); the Laravel app is the reference for behavior, copy and design until a page is ported. UI text, validation messages and code comments are in Indonesian.
+Next.js rewrite of the Bali Villa booking site, replacing the Laravel app in `../balivilla` (GitHub `pratamaiyan/bali_villa`: Laravel on `main`/`landing-baru`, this app on branch `nextjs`; the two histories are unrelated, never merge them), with Supabase Postgres as the database and Vercel as the host. The migration is staged (see the checklist in README.md); the Laravel app is the reference for behavior, copy and design until a page is ported. UI text, validation messages and code comments are in Indonesian.
 
 ## Next.js version
 

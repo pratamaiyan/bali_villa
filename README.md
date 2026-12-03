@@ -1,7 +1,8 @@
 # Bali Villa (Next.js + Supabase)
 
 Situs sewa villa privat di Bali, versi Next.js + Supabase untuk dideploy di Vercel. Versi sebelumnya
-(Laravel) ada di [pratamaiyan/bali_villa](https://github.com/pratamaiyan/bali_villa); migrasinya dikerjakan
+(Laravel) ada di repository yang sama, [pratamaiyan/bali_villa](https://github.com/pratamaiyan/bali_villa),
+branch `main`; versi ini ada di branch `nextjs`. Migrasinya dikerjakan
 bertahap, dan situs Laravel tetap dipakai sampai versi ini selesai.
 
 ## Menjalankan di komputer
@@ -43,13 +44,10 @@ npm run smoke -- http://localhost:3000  # situs yang sedang berjalan (hanya memb
 
 ## Deploy ke Vercel
 
-1. Buat repository kosong di GitHub, lalu dari folder ini:
-   ```bash
-   git remote add origin https://github.com/NAMA/NAMA-REPO.git
-   git push -u origin main
-   ```
-2. Di [vercel.com](https://vercel.com): **Add New → Project**, pilih repository tadi. Preset-nya Next.js; pengaturan
-   build tidak perlu diubah.
+1. Kode ada di branch `nextjs` (`git push` dari folder ini). Branch `main` di repository itu berisi Laravel, jadi
+   sebelum mengimpor ke Vercel jadikan `nextjs` branch utama: GitHub → Settings → General → Default branch.
+2. Di [vercel.com](https://vercel.com): **Add New → Project**, pilih `bali_villa`. Preset-nya Next.js; pengaturan
+   build tidak perlu diubah. Production branch harus `nextjs` (Settings → Environments → Production).
 3. Sebelum menekan Deploy, isi **Environment Variables** (build membaca database, jadi harus sudah terisi):
 
    | Nama | Isi |
@@ -88,4 +86,4 @@ di-commit atau dipakai di komponen klien.
 - [x] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak (dengan pembatas kiriman)
 - [x] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
 - [x] Tahap 5a: transisi halaman, tes, persiapan deploy
-- [ ] Tahap 5b: push ke GitHub dan deploy ke Vercel
+- [ ] Tahap 5b: deploy ke Vercel (kode sudah di GitHub)
