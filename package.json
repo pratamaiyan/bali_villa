@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "node scripts/db-migrate.mjs",
-    "data:migrate": "node scripts/migrate-from-mysql.mjs"
+    "data:migrate": "node scripts/migrate-from-mysql.mjs",
+    "admin:create": "node scripts/admin-create.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

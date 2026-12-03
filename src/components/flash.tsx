@@ -17,6 +17,20 @@ const MESSAGES: Record<string, ["success" | "error", string]> = {
   "sudah-diulas": ["error", "Anda sudah memberikan ulasan untuk pesanan ini."],
   "villa-hilang": ["error", "Villa untuk pesanan ini sudah tidak ada, jadi belum bisa diulas."],
   akses: ["error", "Masukkan email dan kode pesanan untuk membuka pesanan ini."],
+  // Admin
+  masuk: ["success", "Selamat datang kembali."],
+  keluar: ["success", "Anda telah logout"],
+  "status-diubah": ["success", "Status pemesanan berhasil diperbarui."],
+  "email-terkirim": ["success", "Status diperbarui. Email pemberitahuan dikirim ke tamu."],
+  "email-belum-diatur": ["error", "Status diperbarui, tetapi email belum terkirim: RESEND_API_KEY belum diisi."],
+  "email-gagal": ["error", "Status diperbarui, tetapi email ke tamu gagal dikirim. Periksa pengaturan email."],
+  "villa-ditambah": ["success", "Villa berhasil ditambahkan."],
+  "villa-diperbarui": ["success", "Villa berhasil diperbarui."],
+  "villa-dihapus": ["success", "Villa berhasil dihapus."],
+  "villa-nonaktif": ["success", "Villa berhasil dinonaktifkan."],
+  "pesan-dibaca": ["success", "Semua pesan ditandai sudah dibaca."],
+  "pesan-belum-dibaca": ["success", "Pesan ditandai belum dibaca."],
+  "pesan-dihapus": ["success", "Pesan berhasil dihapus."],
 };
 
 /** Notifikasi milik halaman ini; pindah halaman memasangnya ulang, jadi notifikasi halaman sebelumnya hilang */

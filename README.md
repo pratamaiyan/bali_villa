@@ -20,7 +20,17 @@ bertahap, dan situs Laravel tetap dipakai sampai versi ini selesai.
    npm run data:migrate             # simulasi: apa yang akan dipindahkan dan masalah datanya
    npm run data:migrate -- --apply  # pindahkan
    ```
-6. `npm run dev`, lalu buka http://localhost:3000
+6. Buat akun admin (nama dan password ditanyakan di terminal):
+   ```bash
+   npm run admin:create -- email@contoh.com
+   ```
+7. `npm run dev`, lalu buka http://localhost:3000. Area admin ada di http://localhost:3000/admin
+
+Di dashboard Supabase, matikan pendaftaran umum (Authentication → Sign In / Providers → "Allow new users to
+sign up"): akun admin hanya dibuat lewat skrip di atas.
+
+Email "pesanan disetujui" butuh `RESEND_API_KEY` (lihat `.env.example`). Tanpa kunci itu status pesanan tetap
+tersimpan, hanya emailnya tidak dikirim.
 
 ## Struktur
 
@@ -40,5 +50,5 @@ di-commit atau dipakai di komponen klien.
 - [x] Tahap 1: proyek Next.js, skema Supabase, skrip pemindahan data
 - [x] Tahap 2: halaman tamu (beranda, daftar dan detail villa, tentang, kontak)
 - [x] Tahap 3: pesan villa, Cek Pesanan, batal, ulasan, form kontak (dengan pembatas kiriman)
-- [ ] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
+- [x] Tahap 4: admin (login, villa, pesanan + email konfirmasi, pesan, laporan)
 - [ ] Tahap 5: transisi halaman, tes, deploy ke Vercel

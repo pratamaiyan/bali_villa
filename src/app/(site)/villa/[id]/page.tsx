@@ -1,3 +1,4 @@
+import { POLICY_OPTIONS } from "@/lib/admin/villa-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ const heading = "text-2xl font-light tracking-tight text-palm-950 sm:text-3xl";
 
 export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
   const villa = await findVilla((await params).id);
-  // Villa nonaktif juga 404 bagi tamu (pratinjau admin menyusul di tahap admin)
+  // Villa nonaktif juga 404 (tanpa pratinjau admin, agar halaman ini tetap bisa disusun statis)
   if (!villa) notFound();
 
   const [villas, allReviews] = await Promise.all([getActiveVillas(), getReviews()]);
@@ -38,7 +39,8 @@ export default async function VillaPage({ params }: PageProps<"/villa/[id]">) {
   const hasRating = reviews.length > 0;
   const distribution = [5, 4, 3, 2, 1].map((score) => [score, reviews.filter((review) => review.rating === score).length] as const);
   const rules = rulesList(villa.rules);
-  const policy = (villa.cancellationPolicy ?? "").trim();
+  const storedPolicy = (villa.cancellationPolicy ?? "").trim();
+  const policy = POLICY_OPTIONS[storedPolicy] ?? storedPolicy;
   // Villa lain: yang satu lokasi dulu, lalu rating tertinggi
   const related = villas
     .filter((other) => other.id !== villa.id)

@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Review, Villa } from "@/lib/types";
 
 // Data untuk halaman tamu. Hasilnya di-cache ("use cache") dan diberi tag, jadi saat admin mengubah villa
-// atau ada ulasan baru (tahap berikutnya) cukup panggil revalidateTag("villas") / revalidateTag("reviews").
+// atau ada ulasan baru, Server Action memanggil updateTag("villas") / updateTag("reviews").
 
 type VillaRow = {
   id: number;
@@ -68,8 +68,24 @@ export async function getActiveVillas(): Promise<Villa[]> {
 
 /** Villa aktif dengan id tertentu, atau null (villa nonaktif juga null: halamannya 404 bagi tamu) */
 export async function getActiveVilla(id: number): Promise<Villa | null> {
+  if (!Number.isSafeInteger(id) || id < 1) return null;
   const villas = await getActiveVillas();
-  return villas.find((villa) => villa.id === id) ?? null;
+  return villas.find((villa) => villa.id === id) ?? findVillaById(id);
+}
+
+/**
+ * Cadangan untuk villa yang tidak ada di daftar tersimpan. Perlu karena kerangka /villa/[id] yang dibuat saat
+ * build membawa salinan daftar villa waktu itu (updateTag tidak membuangnya): tanpa ini villa yang ditambahkan
+ * sesudah build dianggap tidak ada, dan 404-nya ikut di-cache. Kunci cache-nya per id, jadi selalu dibaca baru.
+ */
+async function findVillaById(id: number): Promise<Villa | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("villas");
+
+  const { data, error } = await createAdminClient().from("villas").select(VILLA_COLUMNS).eq("id", id).eq("is_active", true).maybeSingle();
+  if (error) throw new Error(`Gagal membaca villa: ${error.message}`);
+  return data ? toVilla(data as VillaRow) : null;
 }
 
 type ReviewRow = {

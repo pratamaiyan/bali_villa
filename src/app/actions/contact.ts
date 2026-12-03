@@ -6,7 +6,7 @@ import { fieldErrors, formValues, type FormState } from "@/lib/form";
 import { TOO_MANY, withinRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Port dari ContactController di Laravel; pesannya dibaca admin di menu Pesan (tahap admin)
+// Port dari ContactController di Laravel; pesannya dibaca admin di menu Pesan (/admin/messages)
 
 export type ContactState = FormState & { sent?: { name: string; email: string } };
 

@@ -14,6 +14,7 @@ This is Next.js 16.4 with `cacheComponents` and `partialPrefetching` on (`next.c
 
 - `npm run dev`, `npm run build`, `npm run lint`
 - `npm run db:migrate [-- --apply]`: apply `supabase/migrations/*.sql` in name order; applied files are recorded in `app_private.schema_migrations`. Add schema changes as new migration files, never by editing an applied one.
+- `npm run admin:create -- email@contoh.com`: create an admin (Supabase Auth user plus `profiles` row), or reset that account's password. Asks for name and password.
 - `npm run data:migrate [-- --apply [--replace]]`: one-off copy from the Laravel MySQL database (read-only session; credentials from `MYSQL_URL` or `../balivilla/.env`). Without `--apply` it only reports.
 
 Scripts read `.env.local` via `process.loadEnvFile` and connect with `DATABASE_URL` (Supabase session pooler).
@@ -21,7 +22,7 @@ Scripts read `.env.local` via `process.loadEnvFile` and connect with `DATABASE_U
 ## Pages and components
 
 - Guest pages live in `src/app/(site)/` (layout: `Navbar`, `Footer`, `Motion`). `src/app/not-found.tsx` sits outside that group, so it renders the navbar and footer itself.
-- Data comes from `src/lib/data.ts`. `getActiveVillas()` and `getReviews()` are `"use cache"` functions tagged `villas` / `reviews` (call `revalidateTag` after writes). The catalog is small, so `/villas` filters, counts, sorts and paginates in code (`src/lib/villa-list.ts`, a port of `VillaController::index`) instead of building a query per filter. Anything that reads `searchParams` sits inside `<Suspense>`.
+- Data comes from `src/lib/data.ts`. `getActiveVillas()` and `getReviews()` are `"use cache"` functions tagged `villas` / `reviews` (Server Actions call `updateTag` after writes). The catalog is small, so `/villas` filters, counts, sorts and paginates in code (`src/lib/villa-list.ts`, a port of `VillaController::index`) instead of building a query per filter. Anything that reads `searchParams` sits inside `<Suspense>`.
 - Next.js 16 keeps recently visited pages mounted but hidden (`display: none`) in the DOM, so two villa pages can both contain `#booking`, `#ulasan`, and so on. Client components must not look elements up with `document.getElementById` or a document-wide `querySelector`. Use refs, scope queries to the component's own section, use `useId()` for form ids, and scroll with `scrollIntoView` instead of relying on `#id` jumps (see `VillaTabs`, `BookingCard`).
 - Animations follow the Laravel `_motion` system: `data-reveal`, `data-intro`, `data-count`, `data-kenburns` and `data-read` are styled in `globals.css` and run by `components/motion.tsx`. A `<head>` script in `app/layout.tsx` sets `data-motion` on `<html>`, and a 4-second fail-safe removes it if `Motion` never starts. `Motion` finds new elements with a MutationObserver, because client navigation adds pages without a reload. When a page calls `notFound()`, React re-creates `<html>` and drops `data-motion`, so that 404 renders without entrance animations but stays fully visible.
 - Photos use plain `<img>` with sizes requested from Unsplash/Pexels (`src/lib/photo.ts`), not `next/image`, so they don't use Vercel's image-optimization quota. `@next/next/no-img-element` is off in `eslint.config.mjs` for that reason.
@@ -36,6 +37,18 @@ Scripts read `.env.local` via `process.loadEnvFile` and connect with `DATABASE_U
 - Saving a review calls `updateTag("reviews")`, `updateTag("villas")` and `revalidatePath` for the villa, home and list pages. Pages prerendered at build use stale-while-revalidate, so the first visit from another browser can still show the old rating once. Changing data directly in the database (scripts, SQL) does not invalidate the Next.js cache at all.
 - The booking card's dates use the visitor's local date for `min`. The server compares check-in with today's date in Bali (`baliToday()`).
 - Navbar and `Motion` read `usePathname()`. In dynamic routes without `generateStaticParams` (`/pesanan/[code]`) the path is runtime data, so both sit inside `<Suspense>`. Without it the build fails.
+
+## Admin area
+
+- Pages are in `src/app/admin/(panel)/` (sidebar layout), login in `src/app/admin/login`. URLs match the Laravel ones (`/admin/booking/[id]`, `/admin/villa/[id]/edit`, ...). The Laravel "Pengguna" pages were not ported: there are no customer accounts here.
+- Authorization is `requireAdmin()` (`src/lib/admin/auth.ts`), which must be the first thing every admin page and every admin Server Action does. `src/proxy.ts` only refreshes the session cookie and redirects visitors without one; actions can be posted to any path, so neither the proxy nor the layout protects them.
+- `getAdmin()` calls `connection()` before touching Supabase Auth; without it, background prerendering of admin routes fails on `Date.now()`.
+- "Ingat saya" unchecked stores the marker cookie `bv_admin_sementara`, and `sessionCookieOptions()` then strips expiry from the auth cookies (both in the server client and the proxy).
+- Admin reads are uncached. Totals for the dashboard and reports come from the SQL function `admin_booking_stats()`, because the Supabase API caps rows per request.
+- Confirming a booking sends the guest email through Resend (`src/lib/email.ts`) only when the status actually changes. A missing key or a failed send never undoes the status change. `SITE_URL` sets the link base.
+- Villa writes call `updateTag("villas")`/`("reviews")` and `revalidatePath` for the guest pages.
+- The build-time fallback shell of `/villa/[id]` keeps a copy of the cached villa list that tags don't invalidate. `getActiveVilla()` therefore falls back to a per-id cached query; without it a villa added after the build renders (and caches) a 404. Don't "fix" that by revalidating the whole `/villa/[id]` route: new ids then fail with a 500. On such a new page, the related-villa cards can be as old as the build until the next villa change.
+- Mark-as-read on the message page runs from a client effect (`MarkRead`), not during render, so prefetching can't mark messages.
 
 ## Data access and security
 
